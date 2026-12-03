@@ -33,7 +33,7 @@ assets/
 **Separation that must hold**
 - `content/` says *what exists* (modules, lessons, which lab a lesson carries). No sentences.
 - `locales/` says *what is read*. Keys mirror ids: `learn.<lessonId>.title`, `sim.labs.<labId>.steps.<stepId>.title`.
-- `core/` and `sim/` say *how it behaves*. No learner-facing sentence is hard-coded; a real UI label in the simulated app (a button the real product has) is the one exception and stays in the product's language.
+- `core/` and `sim/` say *how it behaves*. No learner-facing sentence is hard-coded; a label of the simulated product (a button the real product has) is the one exception and stays in the product's language, listed in `PF.SITE.keepEnglish`. The site's own controls (Hint, Do it for me) are not product labels and are translated.
 
 ## 3. Load order in `index.html`
 

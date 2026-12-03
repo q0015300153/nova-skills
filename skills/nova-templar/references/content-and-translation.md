@@ -26,7 +26,9 @@ Typical module rhythm: orientation → concept with a picture → **do it in a l
 | Product and feature names | Keep in the original language | the product's own menu names |
 | Organisation-internal names | Keep, never translate | internal systems, team names |
 | General technical concepts | Local standard term; original in brackets on first use | local term (English) |
-| UI buttons and menus | Keep the product's wording, in bold | **New → Item** |
+| Buttons and menus of the **simulated product** | Keep the product's wording, in bold, and list the key in `PF.SITE.keepEnglish` | **New item** |
+| Buttons and text of the **teaching site** (Hint, Do it for me, progress, site title) | Translate. Never keep them in English | 提示, 幫我做 |
+| Product or brand names | Keep; list the key in `PF.SITE.keepEnglish` | the product's own name |
 | Code, commands, paths | Never translate; translate the comments | — |
 | Domain jargon | The word working practitioners actually use in that language | — |
 
