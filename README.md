@@ -1,6 +1,6 @@
 # NOVA Skill Suite — Nucleus Origination Vitality Assistant for Software Development
 
-10 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`). Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
+11 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
 
 **English** | [繁體中文](./README.zh-TW.md)
 
@@ -27,7 +27,7 @@ npx skills add github:q0015300153/nova-skills
 npx skills list
 ```
 
-All 10 `nova-*` skills should appear in the output.
+All 11 `nova-*` skills should appear in the output.
 
 **Update** to the latest version:
 
@@ -47,7 +47,7 @@ npx skills remove nova-skills
 git clone https://github.com/q0015300153/nova-skills.git
 ```
 
-Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your assistant's skills directory. Five skills ship supporting files that `SKILL.md` calls by path — `nova-ghost` and `nova-overseer` include `scripts/` (executable tools that self-install) and `references/`; `nova-adjutant`, `nova-sensor` and `nova-probe` keep long templates or protocols in `references/` and read them on demand. Pasting only `SKILL.md` text into a system prompt leaves those skills without their files. The other five skills are single-file.
+Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your assistant's skills directory. Six skills ship supporting files that `SKILL.md` calls by path — `nova-ghost` and `nova-overseer` include `scripts/` (executable tools that self-install) and `references/`; `nova-templar` includes `scripts/` (scaffold and verify, Node only), a runnable `templates/starter/` site and `references/`; `nova-adjutant`, `nova-sensor` and `nova-probe` keep long templates or protocols in `references/` and read them on demand. Pasting only `SKILL.md` text into a system prompt leaves those skills without their files. The other five skills are single-file.
 
 ---
 
@@ -65,6 +65,7 @@ Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your ass
 | `nova-adjutant` | Narrative Orientation Vault Assistant | The Adjutant: Deciphers messy, hard-to-understand code and translates it into clear documentation, comments, and onboarding guides — **written into the repository**, not pasted into the chat. Re-reads both the existing doc and the code it describes before claiming drift, so a stale doc is flagged rather than quietly overwritten. Adds **Incident Record**, formally preserving the symptom, root cause, fix, regression test, and recurrence risk for every resolved bug in `INCIDENTS.md`, checking for a recurrence of a known cause before filing a new one. |
 | `nova-ghost` | Nimble Operative Vision Assistant | The Ghost: Lets an AI drive a real, already-signed-in Chromium browser through a local Chrome DevTools Protocol bridge — no Selenium or Playwright. Checks the bridge and the signed-in account before acting, works in a strict **see → act → verify** loop, prefers DOM operations over coordinates, and hands control back to the human at login, MFA, and any irreversible step. Never reads cookies or tokens. Ships `scripts/ensure-browser.mjs` (auto-detects or launches a dedicated debug browser) and `scripts/cdp.mjs` plus a setup and troubleshooting reference; use it for automation, web-UI development, and browser-based testing. |
 | `nova-overseer` | Neural Observation Video Assistant | The Overseer: Lets an AI understand a **screen recording** (demo, how-to, bug repro, process walkthrough) at a fraction of the usual token cost. Instead of sampling a frame per second, it keeps only the **screen region that changed** at each moment, drops near-duplicates, and packs the crops into a few contact sheets plus an optional **OCR transcript with repeated text removed** — a 5-minute recording becomes a handful of images and a short text file. Installs its own isolated toolchain (private venv under `~/.nova-overseer`, no admin, nothing global) on first use. Reads the transcript before opening any image, cites every claim by timestamp, marks OCR-only digits `[⚠️ OCR ONLY]`, and never transcribes a password, code, or personal address it sees. Ships `scripts/overseer.py`, a smoke-test generator, and a tuning reference. |
+| `nova-templar` | Novice Onboarding Visual Assistant | The Templar: Builds an **interactive teaching or presentation site** for any system, tool or process — shared as a plain folder you open by double-clicking `index.html` (no server, no install, no network). Lessons are paired with **hands-on practice screens that imitate the real application**: a guide column highlights the next click, can show how, and can do the step for the learner; a step completes when the simulated screen *reaches the required state*, so learners may explore freely. Copies layout and flow from the real system (opened **read-only**, nothing ever submitted) while every name, number and date stays fictional, and writes learner text in a plain human tone — never "to be confirmed" or other working-process wording. Multi-language with an English fallback (a missing string shows as `⟦key⟧`, never silently). Ships a runnable `templates/starter/` site, `scripts/scaffold.mjs` (create a site) and `scripts/verify.mjs` (syntax check by default; the site's own `?qa` self-test — missing text, overflow, and **every practice played to the end** — is opened in a normal browser window, and a headless browser starts only with `--run-browser` after the user explicitly agrees). **Safe on managed machines:** it never silently starts hidden browsers, kills or enumerates processes, or retries in a loop, so corporate EDR tools (SentinelOne etc.) are not triggered. The plan and decision record is **written to `docs/learning/<site>-plan.md`**. Domain-neutral: the same pattern teaches an ERP, a cloud console, a company process or a product tour. |
 
 ---
 
@@ -83,6 +84,7 @@ The skills produce durable artifacts in your repository. This is deliberate: any
 | `nova-observer` | Nothing directly — routes its `[LOCKED DECISIONS]` to `nova-adjutant` to be recorded as an ADR |
 | `nova-ghost` | Nothing — it operates the browser; any record it should leave goes through `nova-adjutant` |
 | `nova-overseer` | Nothing in the repository — analysis output goes to a temp folder (it can contain customer data); the procedure it reconstructs is filed through `nova-adjutant` |
+| `nova-templar` | `docs/learning/<site>-plan.md` — plus the site itself (`index.html`, `assets/`) |
 | `nova-sensor` | Nothing — read-only. It aggregates every file above |
 
 A file that doesn't exist is never an error; it simply means that skill hasn't run against this project yet.
@@ -147,6 +149,32 @@ flowchart TD
 ```
 
 Typical use: `python skills/nova-overseer/scripts/overseer.py analyze demo.mp4 out --ocr`, then read `out/transcript.md` and only the sheets listed in `out/index.json` that the text cannot explain.
+
+---
+
+## Teaching Sites
+
+`nova-templar` is not a lifecycle stage either: it takes what the senses and the other skills learned about a system and turns it into something a person can *practise*. Use it for onboarding, training, product tours, process walkthroughs, and presentation sites.
+
+```mermaid
+flowchart TD
+    A["Plan<br/>audience, goals, languages, decisions"] --> B["Scaffold<br/>scaffold.mjs: a runnable site"]
+    B --> C["Observe the real system<br/>read-only; Ghost or Overseer"]
+    C --> D["Simulate<br/>screens, dialogs, state"]
+    D --> E["Labs<br/>steps that reach a state: done / target / auto"]
+    E --> F["Text<br/>English first, then each language"]
+    F --> G["Prove<br/>verify.mjs: ?qa plays every lab to the end"]
+    G -->|findings| D
+    G -->|0 findings| H["Hand over<br/>plan + README; zip and share"]
+```
+
+**The three rules that make it work**
+
+1. **The simulation follows the real system.** Same tabs, buttons, dialogs and flow; only the data is made up. Anything that is not real UI is visibly marked as a teaching note.
+2. **A step is a state, not a click.** Each step defines when it is done (`done`), what to highlight now (`target`) and how to reach it directly (`auto`) — which powers *Hint*, *Do it for me*, and the automated self-test.
+3. **The site tests itself.** `index.html?qa` renders every page in every language and plays every practice to the end, so a missing translation, an overflowing label or a step that points at nothing is caught before a learner finds it.
+
+Typical use: `node skills/nova-templar/scripts/scaffold.mjs ./my-academy --title "My Academy" --langs en,zh-Hant`, then `node skills/nova-templar/scripts/verify.mjs ./my-academy`.
 
 ---
 

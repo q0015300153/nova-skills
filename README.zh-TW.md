@@ -1,6 +1,6 @@
 # NOVA Skill Suite — 核心起源活力助理 (Nucleus Origination Vitality Assistant)
 
-10 個專業化的 Claude Code Skill，涵蓋任何軟體專案的完整生命週期——從需求釐清、建置、程式碼審查、資料品質、測試驗證、介面設計，到日常的現況監控、臭蟲分診、跨資源清理、資料治理與文件撰寫，另外加上兩個讓 AI 處理「原本看不到的東西」的**感官**：即時瀏覽器（`nova-ghost`）與螢幕錄影（`nova-overseer`）。適用於網頁系統、GUI 軟體、伺服器、資料庫、終端機程式與嵌入式程式。每個 Skill 均為自包含設計，可獨立使用——沒有任何一個 Skill 需要另一個先被安裝。
+11 個專業化的 Claude Code Skill，涵蓋任何軟體專案的完整生命週期——從需求釐清、建置、程式碼審查、資料品質、測試驗證、介面設計，到日常的現況監控、臭蟲分診、跨資源清理、資料治理與文件撰寫，另外加上兩個讓 AI 處理「原本看不到的東西」的**感官**：即時瀏覽器（`nova-ghost`）與螢幕錄影（`nova-overseer`），以及一個**教學建置者**（`nova-templar`），能把任何系統或流程做成離線可用、附實作練習畫面的互動式教學或簡報網站。適用於網頁系統、GUI 軟體、伺服器、資料庫、終端機程式與嵌入式程式。每個 Skill 均為自包含設計，可獨立使用——沒有任何一個 Skill 需要另一個先被安裝。
 
 [English](./README.md) | **繁體中文**
 
@@ -27,7 +27,7 @@ npx skills add github:q0015300153/nova-skills
 npx skills list
 ```
 
-應可在輸出中看到所有 10 個 `nova-*` Skill。
+應可在輸出中看到所有 11 個 `nova-*` Skill。
 
 **更新**至最新版本：
 
@@ -47,7 +47,7 @@ npx skills remove nova-skills
 git clone https://github.com/q0015300153/nova-skills.git
 ```
 
-請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。五個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘五個 Skill 為單一檔案即可使用。
+請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。六個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-templar` 包含 `scripts/`（建立與驗證，只需 Node）、可直接執行的 `templates/starter/` 範本網站與 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘五個 Skill 為單一檔案即可使用。
 
 ---
 
@@ -65,6 +65,7 @@ git clone https://github.com/q0015300153/nova-skills.git
 | `nova-adjutant` | Narrative Orientation Vault Assistant | 翻譯官：解讀混亂、難以理解的程式碼，轉譯為任何人都能讀懂的清晰文件、注釋與新人導覽指南——**寫進 repository，而不是貼在對話裡**。在宣稱文件過期之前，會同時重讀既有文件與它所描述的程式碼，讓過期的文件被明確標記而不是被默默覆蓋。新增 **事故記錄（Incident Record）**，把每次臭蟲修復的症狀、根因、修復方式、回歸測試與復發風險保存在 `INCIDENTS.md`，並在建檔前先確認這是不是某個已知根因的再次發作。 |
 | `nova-ghost` | Nimble Operative Vision Assistant | 幽靈特務：透過本機 Chrome DevTools Protocol 橋接，讓 AI 操作使用者已登入的 Chromium 瀏覽器，不需要 Selenium 或 Playwright。動手前先檢查橋接與目前登入的帳號，嚴格執行**看 → 做 → 驗**迴圈，優先用 DOM 操作而非座標，遇到登入、MFA 與任何不可逆步驟就把控制權交還給人，且絕不讀取 cookie 或權杖。內附 `scripts/ensure-browser.mjs`（自動偵測或啟動專用除錯瀏覽器）與 `scripts/cdp.mjs` 與安裝／疑難排解參考文件；適用於自動化、網頁介面開發與瀏覽器端測試。 |
 | `nova-overseer` | Neural Observation Video Assistant | 監察官：讓 AI 以極少的 token 看懂**螢幕錄影**（示範、教學、錯誤重現、作業流程）。不逐秒抽整張畫面，而是只保留每個時刻**畫面上有變動的區域**、剔除近乎相同的裁切，拼成少數幾張總覽圖，並可選擇產出**去除重複文字的 OCR 逐字稿**——五分鐘的錄影只剩幾張圖與一份短文字。首次使用時自動安裝獨立工具鏈（`~/.nova-overseer` 私有 venv，不需管理員權限、不動全域環境）。先讀逐字稿再決定要不要開圖，每個結論都標註時間點，僅憑 OCR 的數字標 `[⚠️ OCR ONLY]`，且絕不抄錄畫面上出現的密碼、驗證碼或個人地址。內附 `scripts/overseer.py`、冒煙測試產生器與調參參考文件。 |
+| `nova-templar` | Novice Onboarding Visual Assistant | 聖堂武士：為任何系統、工具或流程建置**互動式教學或簡報網站**——整個資料夾分享給對方，雙擊 `index.html` 就能用（不需伺服器、不需安裝、不需網路）。每堂課都搭配**模仿實際系統的手把手實作畫面**：側邊引導欄會標出下一步該點哪裡、可示範怎麼做、也可以代為完成這一步；步驟的完成條件是模擬畫面**達到所需狀態**，所以學員可以自由探索，不必照單一路徑點。版面與流程**照實際系統**製作（只用唯讀方式開啟、絕不送出任何東西），名稱、數字與日期則一律虛構；學員看到的文字維持口語、友善，不出現「待確認」這類內部工作流程的字眼。支援多語言並以英文作後援（缺漏的文字會顯示成 `⟦key⟧`，不會默默漏掉）。內附可直接執行的 `templates/starter/` 範本網站、`scripts/scaffold.mjs`（建立網站）與 `scripts/verify.mjs`（語法檢查，加上預設只做語法檢查；網站內建的 `?qa` 自我檢查——缺漏文字、版面溢出，以及**把每個實作從頭玩到尾**——請在一般瀏覽器視窗開啟，只有使用者明確同意才用 `--run-browser` 啟動無頭瀏覽器）。**在公司管理的電腦上會避開資安警報**：不偷偷啟動隱藏瀏覽器、不結束或列舉程序、不重試迴圈。計畫與決策記錄**寫入 `docs/learning/<site>-plan.md`**。不限領域：同一套做法可用來教 ERP、雲端主控台、公司流程或產品導覽。 |
 
 ---
 
@@ -83,6 +84,7 @@ git clone https://github.com/q0015300153/nova-skills.git
 | `nova-observer` | 不直接寫入——它的 `[LOCKED DECISIONS]` 交由 `nova-adjutant` 記錄為 ADR |
 | `nova-ghost` | 不寫入——它負責操作瀏覽器；需要留下的紀錄交由 `nova-adjutant` |
 | `nova-overseer` | 不寫入儲存庫——分析輸出放在暫存資料夾（可能含客戶資料）；它還原出的作業流程交由 `nova-adjutant` 建檔 |
+| `nova-templar` | `docs/learning/<site>-plan.md`——以及網站本身（`index.html`、`assets/`） |
 | `nova-sensor` | 不寫入，唯讀——它彙整上述所有檔案 |
 
 檔案不存在從來不是錯誤，只代表那個 Skill 還沒對這個專案跑過。
@@ -147,6 +149,32 @@ flowchart TD
 ```
 
 典型用法：`python skills/nova-overseer/scripts/overseer.py analyze demo.mp4 out --ocr`，接著讀 `out/transcript.md`，再只開 `out/index.json` 列出、且文字無法說明的總覽圖。
+
+---
+
+## 教學網站
+
+`nova-templar` 同樣不是生命週期的某個階段：它把感官與其他 Skill 對某個系統掌握到的事實，做成讓人可以**實際練習**的東西。適用於新人訓練、教育訓練、產品導覽、流程示範與簡報網站。
+
+```mermaid
+flowchart TD
+    A["規劃<br/>受眾、目標、語言、決策"] --> B["建立骨架<br/>scaffold.mjs：可直接執行的網站"]
+    B --> C["觀察實際系統<br/>唯讀；Ghost 或 Overseer"]
+    C --> D["模擬<br/>畫面、對話框、狀態"]
+    D --> E["實作<br/>達到狀態即完成：done / target / auto"]
+    E --> F["文字<br/>先英文，再各語言"]
+    F --> G["驗證<br/>verify.mjs：?qa 把每個實作玩到尾"]
+    G -->|有發現| D
+    G -->|0 項發現| H["交付<br/>計畫 + README；壓成 zip 分享"]
+```
+
+**讓它運作的三條規則**
+
+1. **模擬畫面照實際系統做。** 分頁、按鈕、對話框與流程一致，只有資料是虛構的；不屬於實際畫面的東西，一律明顯標示為教學說明。
+2. **步驟是「狀態」，不是「點擊」。** 每個步驟定義何時完成（`done`）、現在要標出哪裡（`target`）、以及如何直接達到（`auto`）——這同時支撐了「提示」「幫我完成」與自動化自我檢查。
+3. **網站會自己測試自己。** `index.html?qa` 會用所有語言渲染每一頁，並把每個實作玩到結束，所以缺漏的翻譯、溢出的標籤、指向不存在元素的步驟，在學員遇到之前就會被抓出來。
+
+典型用法：`node skills/nova-templar/scripts/scaffold.mjs ./my-academy --title "My Academy" --langs en,zh-Hant`，接著 `node skills/nova-templar/scripts/verify.mjs ./my-academy`。
 
 ---
 

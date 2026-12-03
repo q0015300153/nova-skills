@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}} v{{VERSION}}</title>
+  <meta name="version" content="{{VERSION}}">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/sim.css">
+</head>
+<body>
+  <noscript>This site needs JavaScript. Please open it in Microsoft Edge or Google Chrome.</noscript>
+  <div id="app"></div>
+
+  <!-- Opened directly from disk (file://): plain scripts only, no build step, no server, no install. -->
+  <script src="assets/js/content/site.js"></script>
+  <script src="assets/js/core/util.js"></script>
+  <script src="assets/js/core/i18n.js"></script>
+
+  <!-- English is always loaded (default + fallback). Other languages load on demand. -->
+  <script src="assets/locales/en/common.js"></script>
+  <script src="assets/locales/en/learn.js"></script>
+  <script src="assets/locales/en/sim.js"></script>
+
+  <script src="assets/js/core/store.js"></script>
+  <script src="assets/js/content/course.js"></script>
+
+  <!-- Hands-on simulator: engine, simulated app(s), lab definitions -->
+  <script src="assets/js/sim/engine.js"></script>
+  <script src="assets/js/sim/apps-demo.js"></script>
+  <script src="assets/js/sim/labs.js"></script>
+
+  <script src="assets/js/core/platform.js"></script>
+</body>
+</html>

@@ -64,5 +64,5 @@ python <skill-dir>/scripts/overseer.py setup --ocr
 python <skill-dir>/scripts/overseer.py analyze demo.mp4   # -> docs/video-analysis/demo/
 ```
 
-Expected: 3 change moments (t≈0, 11, 21 s), 1 sheet, transcript lines `SAP Easy Access`, `Delivery 8001153201`, `Saved OK`.
+Expected: 3 change moments (t≈0, 11, 21 s), 1 sheet, transcript lines `Demo App Home`, `Delivery 4500000001`, `Saved OK`.
 `<venv-python>` is `~/.nova-overseer/venv/Scripts/python.exe` (Windows) or `~/.nova-overseer/venv/bin/python` (macOS/Linux).

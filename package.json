@@ -1,7 +1,7 @@
 {
   "name": "nova-skills",
-  "version": "1.4.0",
-  "description": "NOVA Skill Suite — 10 general-purpose development Skills for web, desktop, console, and RPA projects",
+  "version": "1.5.0",
+  "description": "NOVA Skill Suite — 11 general-purpose development Skills for web, desktop, console, and RPA projects, plus an interactive teaching-site builder",
   "license": "MIT",
   "keywords": [
     "claude-code",
@@ -18,7 +18,11 @@
     "browser-automation",
     "chrome-devtools-protocol",
     "video-analysis",
-    "ocr"
+    "ocr",
+    "interactive-learning",
+    "training",
+    "presentation",
+    "offline-html"
   ],
   "files": [
     "skills/"

@@ -1,0 +1,32 @@
+/* Base look: theme variables (light/dark), page layout, lessons. Edit the variables to rebrand. */
+:root {
+  --bg: #f6f7f9; --panel: #fff; --text: #1c2127; --muted: #5f6b7c; --line: #d8dde4;
+  --accent: #2d72d2; --accent-ink: #fff; --ok: #238551; --warn: #c87619; --bad: #cd4246;
+  --radius: 8px; --shadow: 0 1px 2px rgba(16, 22, 26, .12), 0 4px 14px rgba(16, 22, 26, .06);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Noto Sans TC', sans-serif;
+}
+[data-theme='dark'] { --bg: #111418; --panel: #1c2127; --text: #e6eaef; --muted: #9aa5b4; --line: #2f3640; --shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+a { color: var(--accent); }
+.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.top nav { display: flex; gap: 14px; } .top .grow, .grow { flex: 1; }
+.brand { font-weight: 700; text-decoration: none; color: var(--text); }
+select, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.sm { padding: 3px 10px; font-size: .9em; }
+.page { max-width: 880px; margin: 0 auto; padding: 28px 20px 80px; } .page.wide { max-width: 1280px; }
+.lead { font-size: 1.1em; color: var(--muted); }
+.progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 14px 0 4px; }
+.progress i { display: block; height: 100%; background: var(--ok); transition: width .4s; }
+.module { margin-top: 28px; }
+.lessons { list-style: none; padding: 0; margin: 0; }
+.lessons li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin: 8px 0; display: flex; align-items: center; gap: 10px; }
+.lessons li.done::before { content: '✓'; color: var(--ok); font-weight: 700; }
+.tag { margin-left: auto; font-size: .8em; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; white-space: nowrap; }
+.back { display: inline-block; margin-bottom: 12px; text-decoration: none; }
+.lesson code, .sim code { background: var(--line); padding: 0 4px; border-radius: 4px; }
+.qa { padding: 20px; } .qa-table { border-collapse: collapse; width: 100%; } .qa-table th, .qa-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; font-size: .9em; }
+/* Languages that need their own line-breaking rules */
+:lang(ko) { word-break: keep-all; } :lang(ja) { line-break: strict; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

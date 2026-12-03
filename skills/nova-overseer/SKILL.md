@@ -10,7 +10,7 @@ description: |
 
 ## Purpose
 
-An AI cannot watch a video. The naive workaround — dump a frame every second — costs hundreds of images and still misses the one-second dialog. The Overseer inverts the problem: **a screen recording is mostly unchanged pixels**, so it keeps only the *region that changed* at each moment, drops near-duplicates, and packs what remains into a handful of sheets. A 5-minute SAP walkthrough becomes ~3–6 images plus a ~60-line transcript.
+An AI cannot watch a video. The naive workaround — dump a frame every second — costs hundreds of images and still misses the one-second dialog. The Overseer inverts the problem: **a screen recording is mostly unchanged pixels**, so it keeps only the *region that changed* at each moment, drops near-duplicates, and packs what remains into a handful of sheets. A 5-minute enterprise-app walkthrough becomes ~3–6 images plus a ~60-line transcript.
 
 **Standalone skill**: needs no other `nova-*` skill. References in `[NEXT]` are advisory pointers only.
 
@@ -64,7 +64,7 @@ Individual flags (`--step`, `--gap`, `--thr`, `--ocr`/`--no-ocr`) still override
 - **Text over pixels.** If the transcript answers the question, do not open the image.
 - **One video at a time.** Finish, record, delete the working copy, then start the next.
 - **Outputs stay in the project but are never committed unless asked.** A recording can show customer data: before finishing, check whether `docs/video-analysis/` is git-ignored; if not, tell the user in `[NEEDS YOU]` and offer to add it to `.gitignore`.
-- **State confidence honestly.** OCR misreads small or low-contrast text; digits in IDs (`8001153201` vs `8001153207`) must be checked against a sheet before being written down as fact.
+- **State confidence honestly.** OCR misreads small or low-contrast text; digits in IDs (`4500000001` vs `4500000007`) must be checked against a sheet before being written down as fact.
 
 ### Never
 

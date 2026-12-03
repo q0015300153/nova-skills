@@ -1,0 +1,273 @@
+/* Hands-on simulator engine.
+ * A small, clickable imitation of a real application ("the window") next to a step-by-step guide.
+ * A step completes when the simulated workspace REACHES the required state (step.done(ws)), so learners may
+ * click around freely instead of following one rigid path. Plain script; works from file://.
+ *
+ * Contract (see references/simulation-engine.md in the skill):
+ *   lab  = { id, minutes, start?(ws), complete?(ws), steps: [step...] }
+ *   step = { id, done(ws) -> bool, target(ws) -> ['data-t keys'], auto(ws) }      // an action step
+ *        | { id, ask: (ws) => [{ label, ok }] }                                   // a quick question
+ *   Texts: sim.labs.<labId>.title and sim.labs.<labId>.steps.<stepId>.{title, desc, ok}
+ *   Clickable things in the window carry data-t="<key>"; that is what target() points at. */
+(function () {
+  'use strict';
+  const PF = window.PF;
+  const { h, md } = PF.util;
+  const S = (PF.sim = PF.sim || {});
+  const T = (k, v) => PF.t('sim.' + k, v);
+  S.T = T;
+  S.screens = {};   // name -> (api, ws) => Element        (one per screen of the simulated app)
+  S.modals = {};    // name -> (api, ws) => Element        (dialogs)
+  S.LABS = [];
+  S.current = null;
+  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /** The simulated app's starting state. Your app file REPLACES this (see apps-demo.js). */
+  S.freshWorkspace = () => ({ ui: { screen: null, modal: null }, flags: {} });
+  S.labById = (id) => S.LABS.find((l) => l.id === id);
+
+  /** Workspace at the start of a lab: the results of all earlier labs are pre-built. */
+  S.prepare = function (lab) {
+    const ws = S.freshWorkspace();
+    for (const l of S.LABS) {
+      if (l.id === lab.id) break;
+      if (l.complete) l.complete(ws);
+    }
+    if (lab.start) lab.start(ws);
+    return ws;
+  };
+
+  // ---------------------------------------------------------------------------
+  // UI primitives of the simulated window. Everything clickable gets a data-t key.
+  const ui = (S.ui = {});
+  ui.notInSim = (e) => { if (e) e.stopPropagation(); if (S.current) S.current.api.toast(T('ui.notInSim'), 'muted'); };
+  /** Button. o: { t, on, primary, off }. `off` = looks real but is not part of this simulation. */
+  ui.btn = (label, o) => {
+    o = o || {};
+    return h('button', {
+      type: 'button', class: ['fx-btn', o.primary ? 'primary' : '', o.off ? 'off' : ''], 'data-t': o.t || null,
+      title: o.off ? T('ui.notInSim') : null, onclick: o.off ? ui.notInSim : (e) => { if (o.on) o.on(e); },
+    }, label);
+  };
+  /** Text input. o: { t, value, placeholder, on(value), fill }. `fill` is what "Do it for me" types. */
+  ui.input = (o) => {
+    const el = h('input', { class: 'fx-input', type: 'text', 'data-t': o.t || null, placeholder: o.placeholder || '', value: o.value || '', spellcheck: 'false' });
+    el.addEventListener('input', () => { if (o.on) o.on(el.value); if (S.current) S.current.liveRender(o.t, el); });
+    return el;
+  };
+  ui.card = (title, ...kids) => h('section', { class: 'fx-card' }, title ? h('h3', null, title) : null, ...kids);
+
+  // ---------------------------------------------------------------------------
+  function stepText(lab, step, k) { return PF.i18n.get('sim.labs.' + lab.id + '.steps.' + step.id + '.' + k); }
+  const plain = (s) => String(s || '').replace(/\*\*|`/g, '');
+
+  /** Mount a lab. Returns { el, ctx, destroy }. opts: { qa: true } skips animation, saving and confetti. */
+  S.mount = function (lab, opts) {
+    opts = opts || {};
+    const ws = S.prepare(lab);
+    const ctx = { lab, ws, idx: 0, answered: {}, wrong: null, hint: false, finished: false, busy: false };
+    const win = h('div', { class: 'fx', 'data-lab': lab.id });
+    const guide = h('aside', { class: 'sim-guide' });
+    const toasts = h('div', { class: 'fx-toasts' });
+    const coach = h('div', { class: 'fx-coach', 'aria-hidden': 'true' });
+    const cursor = h('div', { class: 'fx-cursor', 'aria-hidden': 'true' });
+    cursor.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 2.5l13.5 12.2-6.1.6 3.6 7.1-2.6 1.3-3.6-7.2-4.8 4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    const root = h('div', { class: 'sim' }, win, guide);
+    const timers = [];
+    const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+
+    const api = {
+      ws,
+      render: () => renderWin(),
+      nav(screen) { ws.ui = { screen, modal: null }; renderWin(); },
+      modal(name) { ws.ui.modal = name; renderWin(); },
+      close() { ws.ui.modal = null; renderWin(); },
+      flag(name) { ws.flags[name] = true; check(); },
+      toast(msg, kind) {
+        const t = h('div', { class: ['fx-toast', kind || 'ok'] }, msg);
+        toasts.appendChild(t);
+        while (toasts.children.length > 3) toasts.firstChild.remove();
+        later(() => t.remove(), 2800);
+      },
+      check: () => check(),
+    };
+    ctx.api = api;
+    /** After typing pauses, redraw (buttons and previews depend on the text) and keep focus and caret. */
+    ctx.liveRender = (t, el) => {
+      check();
+      clearTimeout(ctx.liveT);
+      ctx.liveT = later(() => {
+        if (!win.contains(el)) return;
+        const focused = document.activeElement === el;
+        const pos = [el.selectionStart, el.selectionEnd];
+        renderWin();
+        const n = t && win.querySelector('[data-t="' + t + '"]');
+        if (n && focused) { n.focus(); try { n.setSelectionRange(pos[0], pos[1]); } catch (e) { /* not a text field */ } }
+      }, 280);
+    };
+
+    function renderWin() {
+      S.current = ctx;
+      const scr = S.screens[ws.ui.screen];
+      const body = scr ? scr(api, ws) : h('div', { class: 'fx-empty' }, '⟦screen:' + ws.ui.screen + '⟧');
+      const mod = ws.ui.modal && S.modals[ws.ui.modal];
+      win.replaceChildren(body, mod ? h('div', { class: 'fx-modal-bg' }, h('div', { class: 'fx-modal' }, mod(api, ws))) : null, toasts, coach, cursor);
+      check(true);
+    }
+
+    const stepDone = (step) => (step.ask ? !!ctx.answered[step.id] : (() => { try { return !!step.done(ws); } catch (e) { return false; } })());
+    function check(fromRender) {
+      let advanced = false;
+      while (ctx.idx < lab.steps.length && stepDone(lab.steps[ctx.idx])) {
+        ctx.okMsg = stepText(lab, lab.steps[ctx.idx], 'ok') || null;
+        ctx.idx++; ctx.hint = false; ctx.wrong = null; advanced = true;
+      }
+      if (advanced) {
+        if (ctx.idx >= lab.steps.length && !ctx.finished) finish();
+        renderGuide();
+        if (!opts.qa && !fromRender && ctx.okMsg) api.toast(T('ui.stepDone'));
+      }
+      spot();
+    }
+    function finish() {
+      ctx.finished = true;
+      if (opts.qa) return;
+      const sim = Object.assign({}, PF.store.data.sim || {});
+      sim[lab.id] = { done: true };
+      PF.store.set({ sim });
+    }
+
+    // ---- Spotlight + coach bubble ----
+    function spotTarget() {
+      const step = lab.steps[ctx.idx];
+      if (!step || step.ask || !step.target) return null;
+      let keys = [];
+      try { keys = step.target(ws) || []; } catch (e) { keys = []; }
+      for (const k of keys) {
+        const el = [...win.querySelectorAll('[data-t="' + k + '"]')].find((e) => !win.isConnected || e.getClientRects().length > 0);
+        if (el) return el;
+      }
+      return null;
+    }
+    function spot() {
+      const show = PF.store.data.simGuided !== false || ctx.hint;
+      const el = ctx.finished ? null : spotTarget();
+      win.querySelectorAll('.sim-spot').forEach((e) => { if (e !== el) e.classList.remove('sim-spot'); });
+      if (el && show) el.classList.add('sim-spot');
+      if (!el || !show || ctx.busy || !win.isConnected) { coach.classList.remove('on'); return el; }
+      const step = lab.steps[ctx.idx];
+      coach.replaceChildren(h('b', null, String(ctx.idx + 1)), h('span', null, plain(stepText(lab, step, 'title'))));
+      const W = win.getBoundingClientRect(); const R = el.getBoundingClientRect();
+      const bw = coach.offsetWidth || 160;
+      coach.style.left = Math.max(8, Math.min(W.width - bw - 8, R.left - W.left + R.width / 2 - bw / 2)) + 'px';
+      coach.style.top = Math.min(W.height - 40, R.bottom - W.top + 10) + 'px';
+      coach.classList.add('on');
+      return el;
+    }
+
+    // ---- Virtual cursor ("Show me" / "Do it for me") ----
+    function cursorTo(el, click) {
+      if (!el || reduced() || !win.isConnected) return Promise.resolve();
+      const W = win.getBoundingClientRect(); const R = el.getBoundingClientRect();
+      cursor.classList.add('on');
+      cursor.style.transform = `translate(${R.left - W.left + Math.min(R.width / 2, 40)}px, ${R.top - W.top + Math.min(R.height / 2, 14)}px)`;
+      return wait(700).then(() => (click ? wait(250) : null)).then(() => later(() => cursor.classList.remove('on'), 1000));
+    }
+    function showHint() {
+      ctx.hint = true;
+      renderGuide();
+      const el = spot();
+      if (el) { el.classList.remove('sim-flash'); void el.offsetWidth; el.classList.add('sim-flash'); cursorTo(el, false); }
+    }
+    async function doIt() {
+      const step = lab.steps[ctx.idx];
+      if (!step || !step.auto || ctx.busy) return;
+      ctx.hint = true; ctx.busy = true;
+      const el = spot();
+      renderGuide();
+      if (el) await cursorTo(el, true);
+      ctx.busy = false;
+      if (lab.steps[ctx.idx] !== step) { renderGuide(); return; }
+      step.auto(ws, api);
+      renderWin(); check(); renderGuide();
+    }
+    function restart() {
+      const fresh = S.prepare(lab);
+      Object.keys(ws).forEach((k) => delete ws[k]);
+      Object.assign(ws, fresh);
+      Object.assign(ctx, { idx: 0, answered: {}, wrong: null, finished: false, hint: false, okMsg: null });
+      renderWin(); renderGuide();
+    }
+
+    // ---- Guide column ----
+    function renderGuide() {
+      const items = lab.steps.map((step, i) => {
+        const cur = i === ctx.idx && !ctx.finished;
+        const done = i < ctx.idx || ctx.finished;
+        const kids = [h('b', { class: 'sim-step-n' }, done ? '✓' : String(i + 1)), h('span', { class: 'sim-step-t' }, plain(stepText(lab, step, 'title')))];
+        if (cur) {
+          const desc = stepText(lab, step, 'desc');
+          const body = [desc ? h('p', { html: md(desc) }) : null];
+          if (step.ask) {
+            body.push(...step.ask(ws).map((o, n) => h('button', {
+              type: 'button', class: 'btn sm', 'data-ask': String(n),
+              onclick: () => { if (o.ok) { ctx.answered[step.id] = true; check(); } else { ctx.wrong = stepText(lab, step, 'wrong') || T('ui.tryAgain'); renderGuide(); } },
+            }, o.label)));
+            if (ctx.wrong) body.push(h('p', { class: 'sim-wrong' }, ctx.wrong));
+          } else {
+            body.push(h('div', { class: 'sim-actions' },
+              h('button', { type: 'button', class: 'btn sm', onclick: showHint, disabled: ctx.busy ? true : null }, T('ui.hint')),
+              step.auto ? h('button', { type: 'button', class: 'btn sm', 'data-auto': '1', onclick: doIt, disabled: ctx.busy ? true : null }, T('ui.doIt')) : null));
+          }
+          kids.push(h('div', { class: 'sim-step-b' }, body));
+        }
+        return h('li', { class: ['sim-step', cur ? 'cur' : '', done ? 'done' : ''] }, kids);
+      });
+      guide.replaceChildren(
+        h('h3', null, T('labs.' + lab.id + '.title')),
+        h('ol', { class: 'sim-steps' }, items),
+        ctx.finished ? h('div', { class: 'sim-finish' }, h('strong', null, T('ui.finished')), h('button', { type: 'button', class: 'btn sm', onclick: restart }, T('ui.restart'))) : null);
+    }
+
+    renderWin();
+    renderGuide();
+    check();
+    return {
+      el: root, ctx,
+      destroy() { timers.forEach(clearTimeout); if (S.current === ctx) S.current = null; },
+    };
+  };
+
+  /** Run every step with "Do it for me" and report problems (used by ?qa). Returns an array of strings. */
+  S.autoplay = function (lab) {
+    const problems = [];
+    const host = h('div', { style: 'position:fixed;left:-9999px;top:0;width:1100px;height:700px' });
+    document.body.appendChild(host);
+    const m = S.mount(lab, { qa: true });
+    host.appendChild(m.el);
+    m.ctx.api.render();
+    for (let guard = 0; guard < lab.steps.length + 2 && !m.ctx.finished; guard++) {
+      const step = lab.steps[m.ctx.idx];
+      if (step.ask) {
+        const right = step.ask(m.ctx.ws).findIndex((o) => o.ok);
+        if (right < 0) { problems.push(step.id + ': no correct answer'); break; }
+        m.ctx.answered[step.id] = true;
+      } else {
+        let keys = [];
+        try { keys = step.target ? step.target(m.ctx.ws) : []; } catch (e) { problems.push(step.id + ': target() threw ' + e.message); }
+        if (!keys.length) problems.push(step.id + ': target() returned nothing (the learner gets no highlight)');
+        else if (!keys.some((k) => m.el.querySelector('[data-t="' + k + '"]'))) problems.push(step.id + ': highlight ' + keys.join(' / ') + ' does not exist on screen');
+        if (!step.auto) { problems.push(step.id + ': no auto()'); break; }
+        try { step.auto(m.ctx.ws, m.ctx.api); } catch (e) { problems.push(step.id + ': auto() threw ' + e.message); break; }
+        m.ctx.api.render();
+      }
+      m.ctx.api.check();
+      if (lab.steps[m.ctx.idx] === step) { problems.push(step.id + ': still not done after auto()'); break; }
+    }
+    if (!m.ctx.finished && !problems.length) problems.push('lab did not finish');
+    m.destroy();
+    host.remove();
+    return problems;
+  };
+})();

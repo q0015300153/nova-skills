@@ -377,6 +377,7 @@ observational aggregation, never invocation.
 | nova-observer | `docs/adr/` | recorded decisions and missing expected ADRs |
 | nova-ghost | (no durable artifact) | browser task completed or blocked; pass output to `nova-adjutant` to record |
 | nova-overseer | (no durable artifact) | video analyzed; procedure should be filed via `nova-adjutant` |
+| nova-templar | `docs/learning/<site>-plan.md` | open items, unreleased changes, last recorded `?qa` result |
 
 Rules:
 
@@ -445,6 +446,7 @@ Output only triggered advisory pointers:
 - `[→ nova-probe]` — confirmed need to build or replace an artifact.
 - `[→ nova-ghost]` — a task requires reading or driving a live browser.
 - `[→ nova-overseer]` — a screen recording needs to be understood or documented.
+- `[→ nova-templar]` — something must be taught or presented through an interactive site with hands-on practice.
 
 When one route is supported, output one route.
 
