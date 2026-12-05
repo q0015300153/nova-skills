@@ -64,7 +64,7 @@ Only what differs from the standard architecture (extensions added: org settings
 
 | Check | How | Last result |
 |---|---|---|
-| Text complete, no overflow, labs playable | `node <skill-dir>/scripts/verify.mjs .` | findings 0 on DATE |
+| Text complete, no overflow, labs playable | `node <skill-dir>/scripts/verify.mjs .` | syntax OK; `?qa` findings 0 on DATE (visible browser) |
 | Layout | screenshots at 1366×768 and wide | |
 | Playtest | two labs by hand using only highlights | |
 
@@ -75,7 +75,7 @@ Only what differs from the standard architecture (extensions added: org settings
 
 ### 7.2 Before sharing
 1. Open items above resolved or consciously deferred.
-2. `verify.mjs` findings 0.
+2. `verify.mjs` syntax check passes and `?qa` reports findings 0 in a visible browser.
 3. Zip the folder, unzip elsewhere, open `index.html`, complete one lab.
 4. Share; ask 2–3 learners to try it and record where they got stuck.
 

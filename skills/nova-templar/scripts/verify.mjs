@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* nova-templar verify: run the site's own ?qa self-test in a headless browser and report the findings.
+/* nova-templar verify: syntax-check every script (default, no browser). A headless ?qa run is opt-in (--run-browser) and needs the user's explicit OK.
  *
  *   node verify.mjs <site-dir>                      syntax check only (safe default; no browser is started)
  *   node verify.mjs <site-dir> --run-browser [--lang de] [--browser <path>] [--budget 120000]

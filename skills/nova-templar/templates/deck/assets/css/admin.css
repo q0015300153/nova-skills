@@ -1,0 +1,29 @@
+/* admin.html only. The page is the same site as index.html (base.css + deck.css); this adds the editing marks. Uses the site's own tokens. */
+.ad-mode { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: .84em; white-space: nowrap; }
+.ad-mode .icon { width: 14px; height: 14px; }
+.ad-badge { font-size: .86em; color: var(--ok); white-space: nowrap; } .ad-badge.dirty { color: var(--warn); font-weight: 700; }
+@media (max-width: 900px) { .top .ad-badge { display: none; } .top .ad-save { padding-inline: 10px; } }
+.ad-pen { opacity: .45; flex: none; } .ad-pen:hover, .ad-pen:focus-visible { opacity: 1; }
+.pt { position: relative; } .pt > .ad-pen { position: absolute; top: 6px; right: 6px; }
+.remember b .ad-pen { margin-left: 6px; vertical-align: middle; }
+.sec.ad-mod .sec-title::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.ad-add { margin: 4px 0 10px; } .ad-revert { margin: 4px 0 10px; color: var(--muted); }
+.ad-form { margin: 6px 0 14px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface-2); }
+.ad-field { display: grid; gap: 4px; margin: 0 0 10px; } .ad-field > span { font-size: .84em; font-weight: 600; color: var(--muted); }
+.ad-field input, .ad-field textarea, .ad-form textarea, .note-form textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); font: inherit; resize: vertical; }
+.ad-hint { color: var(--muted); font-size: .86em; margin: 6px 0; } .ad-hint.ai { padding: 10px 12px; border-left: 3px solid var(--line-strong); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.ad-form .btn-row, .ad-tools .btn-row, .note-form .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.ad-say { position: relative; padding-right: 4px; }
+.ad-id { display: inline-block; margin-left: 8px; color: var(--muted); font-size: .76em; vertical-align: middle; }
+.ad-say .say-tools { opacity: 1; }
+.ad-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 0 -6px; color: var(--muted); font-size: .84em; } .ad-voice > .icon { margin-left: 6px; }
+.ad-vstat.on { color: var(--ok); font-weight: 600; margin-right: 6px; }
+.rot-up .icon { transform: rotate(-90deg); } .rot-down .icon { transform: rotate(90deg); }
+.ad-say.over { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; }
+.ad-drop { display: grid; gap: 4px; justify-items: center; text-align: center; margin: 4px 0 10px; padding: 26px 16px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface-2); color: var(--muted); }
+.ad-drop b { color: var(--text); }
+.ad-report { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: .86em; } .ad-report:empty { display: none; } .ad-report ul { margin: 4px 0 0; padding-left: 18px; }
+.ad-tools select { width: auto; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); font: inherit; }
+body.dragging::after { content: ''; position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 4px dashed var(--accent); pointer-events: none; }
+.top .ad-save { white-space: nowrap; flex: none; } .top .ad-badge { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.top .search { min-width: 150px; }

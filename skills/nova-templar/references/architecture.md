@@ -57,7 +57,7 @@ Useful URL parameters: `?theme=dark`, `?lang=ja`, `?qa` / `?qa=<lang>`.
 | **System map / overview diagram** | A data file (e.g. `system-map.js`: boxes, columns, links) separate from the component that draws it; progress is **derived** from lessons and labs, never stored separately. |
 | **Per-audience or per-unit requirements** | Tag content (`sectors`/`roles`) and filter the view by the learner's choice; do not build a second lookup table. |
 | **Guides that embed a lab** | A guide has a `lab` field pointing at a lab id; the guide page mounts that lab above the text steps. Reuse labs, never fork them. |
-| **Presentation mode** | A `deck` content file (slides = ordered blocks) rendered full-screen with keyboard navigation and a presenter view; same locale mechanism. |
+| **Guidebook mode** (`scaffold --deck`) | `deck/slides.json` + `deck/text.<lang>.json` built by `scripts/deck-build.mjs` into `content/deck.js` and `locales/<lang>/deck.js`; rendered as chapter pages in the shared shell (top bar, left rail, search, settings), with optional voice (`core/narr.js`, `deck/io.js`, `deck/settings.js`), not a slide player. See `references/guidebook-and-narration.md`. |
 | **Glossary / resources / search** | Data files plus one list page; search is a simple substring filter over lesson titles and glossary terms. |
 | **Maintainer view** | A flag (`?edit` or a settings toggle) that reveals pending-content notes. Gate, do not delete, and never show it to learners by default. |
 

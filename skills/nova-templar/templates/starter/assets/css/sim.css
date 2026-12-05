@@ -35,3 +35,5 @@
 .sim-step.cur .sim-step-n { background: var(--accent); color: #fff; } .sim-step.done .sim-step-n { background: var(--ok); color: #fff; } .sim-step.done .sim-step-t { color: var(--muted); }
 .sim-step-b { margin: 6px 0 0 30px; } .sim-step-b p { margin: 4px 0 8px; } .sim-step-b .btn { margin: 0 6px 6px 0; }
 .sim-wrong { color: var(--bad); } .sim-finish { margin-top: 10px; padding: 10px; background: color-mix(in srgb, var(--ok) 15%, var(--panel)); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+
+.sim-say { margin-top: 4px; }

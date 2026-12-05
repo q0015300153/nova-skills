@@ -3,7 +3,7 @@
  * A step completes when the simulated workspace REACHES the required state (step.done(ws)), so learners may
  * click around freely instead of following one rigid path. Plain script; works from file://.
  *
- * Contract (see references/simulation-engine.md in the skill):
+ * Contract (see references/simulation-and-labs.md in the skill):
  *   lab  = { id, minutes, start?(ws), complete?(ws), steps: [step...] }
  *   step = { id, done(ws) -> bool, target(ws) -> ['data-t keys'], auto(ws) }      // an action step
  *        | { id, ask: (ws) => [{ label, ok }] }                                   // a quick question
@@ -208,7 +208,12 @@
         const kids = [h('b', { class: 'sim-step-n' }, done ? '✓' : String(i + 1)), h('span', { class: 'sim-step-t' }, plain(stepText(lab, step, 'title')))];
         if (cur) {
           const desc = stepText(lab, step, 'desc');
-          const body = [desc ? h('p', { html: md(desc) }) : null];
+          const cueId = 'lab-' + lab.id + '-' + step.id;
+          const say = () => PF.narr.speak(cueId, plain(desc), { sub: false });
+          // Voice: ▶ replays the step's narration by hand; with voice on and the page already clicked, it also starts by itself.
+          const voiceBtn = PF.narr && PF.narr.canPlay(cueId) && desc ? h('button', { type: 'button', class: 'btn sm sim-say', 'aria-label': T('ui.listen'), title: T('ui.listen'), onclick: say }, '🔊') : null;
+          if (voiceBtn && PF.narr.unlocked && ctx.spoken !== cueId) { ctx.spoken = cueId; say(); }
+          const body = [desc ? h('p', { html: md(desc) }) : null, voiceBtn];
           if (step.ask) {
             body.push(...step.ask(ws).map((o, n) => h('button', {
               type: 'button', class: 'btn sm', 'data-ask': String(n),

@@ -1,66 +1,152 @@
 #!/usr/bin/env node
 /* nova-templar scaffold: copy the starter site into a new folder and fill in its name, id, version and languages.
  *
- *   node scaffold.mjs <target-dir> --title "My Academy" [--id my-academy] [--langs en,zh-Hant,ja] [--version 0.1.0]
+ *   node scaffold.mjs <target-dir> --title "My Academy" [--id my-academy] [--langs en,zh-Hant,ja] [--version 1.0.0]
+ *                     [--deck] [--author "Name"] [--logo path/to/logo.svg]
+ *   node scaffold.mjs <site-dir> --update            refresh the template files of an existing site (see below)
  *
- * Refuses to write into a folder that already has files (it never overwrites). No dependencies; Node 18+.
- * For every non-English language it writes a locale file per namespace that is a copy of the English text, so the
- * site works at once. ?qa reports every string that is still identical to English in a non-English locale, so an
- * untranslated copy stays a finding until it is translated (or listed in PF.SITE.keepEnglish). */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+ * The title and version are always shown in the top bar. A logo and an author line are shown ONLY when given here:
+ * the template has none of its own. --deck adds the guidebook reader (templates/deck): chapters written as readable
+ * pages with explanations that double as narration and subtitles, key points, hands-on widgets, settings with subtitle
+ * and voice import / export. It is built from deck/slides.json + deck/text.<lang>.json by deck-build.mjs.
+ *
+ * Without --update it refuses to write into a folder that already has files. --update overwrites ONLY template code
+ * (css, js/core, js/deck, js/sim/engine.js, index.html) and never touches content: deck/, narration/, assets/media,
+ * assets/audio, assets/locales, assets/js/content. Run deck-build.mjs afterwards. No dependencies; Node 18+.
+ * For every non-English language it writes locale files that copy the English text so the site works at once; ?qa reports
+ * every string that is still identical to English until it is translated (or listed in PF.SITE.keepEnglish). */
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const starter = resolve(here, '..', 'templates', 'starter');
-
+const tpl = (...p) => resolve(here, '..', 'templates', ...p);
 const LABELS = { en: ['English', 'EN'], 'zh-Hant': ['繁體中文', '繁中'], 'zh-Hans': ['简体中文', '简中'], ja: ['日本語', 'JA'], ko: ['한국어', 'KO'], de: ['Deutsch', 'DE'], fr: ['Français', 'FR'], es: ['Español', 'ES'], pt: ['Português', 'PT'], it: ['Italiano', 'IT'], nl: ['Nederlands', 'NL'], vi: ['Tiếng Việt', 'VI'], th: ['ไทย', 'TH'], id: ['Bahasa Indonesia', 'ID'] };
-
-function arg(name, dflt) {
-  const i = process.argv.indexOf('--' + name);
-  return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : dflt;
-}
+const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : dflt; };
 const fail = (m) => { console.error(JSON.stringify({ status: 'error', error: m })); process.exit(1); };
+const walk = (dir, out = []) => { for (const f of readdirSync(dir)) { const p = join(dir, f); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
 
 const target = process.argv[2] && !process.argv[2].startsWith('--') ? resolve(process.argv[2]) : null;
-if (!target) fail('usage: scaffold.mjs <target-dir> --title "Name" [--id slug] [--langs en,zh-Hant] [--version 0.1.0]');
+if (!target) fail('usage: scaffold.mjs <target-dir> --title "Name" [--id slug] [--langs en,zh-Hant] [--version 1.0.0] [--deck] [--author "Name"] [--logo file]   |   scaffold.mjs <site-dir> --update');
+const UPDATE = process.argv.includes('--update');
+
+/** index.html with the script / style tags a deck site needs (or without them). */
+function indexHtml(deck, title, version) {
+  const tags = deck ? {
+    DECK_OVERRIDES: '<script src="assets/js/content/overrides.js"></script>',
+    DECK_CSS: '<link rel="stylesheet" href="assets/css/deck.css">',
+    DECK_LOCALE: '<script src="assets/locales/en/deck.js"></script>',
+    DECK_JS: '<script src="assets/js/content/deck.js"></script>\n  <script src="assets/js/deck/widgets.js"></script>\n  <script src="assets/js/deck/io.js"></script>\n  <script src="assets/js/deck/deck.js"></script>\n  <script src="assets/js/deck/settings.js"></script>',
+  } : { DECK_OVERRIDES: '', DECK_CSS: '', DECK_LOCALE: '', DECK_JS: '' };
+  let html = readFileSync(tpl('starter', 'index.html'), 'utf8');
+  for (const [k, v] of Object.entries(tags)) html = html.replace(new RegExp('[ \\t]*<!--' + k + '-->\\r?\\n?'), v ? '  ' + v + '\n' : '');
+  return html.replaceAll('{{TITLE}}', title).replaceAll('{{VERSION}}', version);
+}
+
+/** admin.html = index.html (same site, same look) plus the editor: its stylesheet and script. Always derived from index.html's own template. */
+function adminHtml(title, version) {
+  return indexHtml(true, title, version)
+    .replace(/<meta charset="UTF-8">/, (m) => m + '\n  <meta name="robots" content="noindex">')
+    .replace(/<link rel="stylesheet" href="assets\/css\/deck\.css">/, (m) => m + '\n  <link rel="stylesheet" href="assets/css/admin.css">')
+    .replace('<body>', '<body class="admin">')
+    .replace('</body>', '  <!-- The author\'s editor: the same site as index.html with editing added. It saves an update zip to unpack over the site folder. -->\n  <script src="assets/js/admin/admin.js"></script>\n</body>');
+}
+
+if (UPDATE) {
+  const sitePath = join(target, 'assets', 'js', 'content', 'site.js');
+  if (!existsSync(sitePath)) fail('not a nova-templar site (no assets/js/content/site.js): ' + target);
+  let site = readFileSync(sitePath, 'utf8');
+  const title = /title:\s*'((?:[^'\\]|\\.)*)'/.exec(site)?.[1]?.replace(/\\'/g, "'") || 'Site', version = /version:\s*'([^']*)'/.exec(site)?.[1] || '1.0.0';
+  const deck = existsSync(join(target, 'deck', 'slides.json')) || existsSync(join(target, 'assets', 'js', 'deck', 'deck.js'));
+  const copied = [];
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-'), backups = [];
+  const rel = (p) => p.slice(target.length + 1).replaceAll('\\', '/');
+  const put = (from, to) => {
+    mkdirSync(dirname(to), { recursive: true });
+    // A site may have been customised: keep a copy of every template file whose content changes.
+    if (existsSync(to) && readFileSync(from, 'utf8') !== readFileSync(to, 'utf8')) { const b = join(target, '.templar-backup', stamp, rel(to)); mkdirSync(dirname(b), { recursive: true }); copyFileSync(to, b); backups.push(rel(to)); }
+    copyFileSync(from, to); copied.push(rel(to));
+  };
+  const fill = (to) => { const s = readFileSync(to, 'utf8'); const f = s.replaceAll('{{TITLE}}', title.replace(/'/g, "\\'")); if (f !== s) writeFileSync(to, f); };
+  // Template code that is safe to refresh. (locales and content are generated or authored: never touched.)
+  for (const rel of ['assets/css/base.css', 'assets/css/sim.css', 'assets/js/core/util.js', 'assets/js/core/i18n.js', 'assets/js/core/store.js', 'assets/js/core/narr.js', 'assets/js/core/host.js', 'assets/js/core/platform.js', 'assets/js/sim/engine.js']) put(tpl('starter', rel), join(target, rel));
+  if (deck) for (const rel of ['assets/css/deck.css', 'assets/js/deck/deck.js', 'assets/js/deck/widgets.js', 'assets/js/deck/io.js', 'assets/js/deck/settings.js', 'assets/css/admin.css', 'assets/js/admin/admin.js']) put(tpl('deck', rel), join(target, rel));
+  // The author's editor (admin.html) and the author's saved changes (overrides.js): the editor is code and is refreshed; the changes are content and are only created when missing.
+  if (deck) {
+    const ov = join(target, 'assets', 'js', 'content', 'overrides.js'); if (!existsSync(ov)) put(tpl('deck', 'assets/js/content/overrides.js'), ov);
+    const ad = join(target, 'admin.html'), adSrc = adminHtml(title, version);
+    if (!existsSync(ad) || readFileSync(ad, 'utf8') !== adSrc) { if (existsSync(ad)) { const b = join(target, '.templar-backup', stamp, 'admin.html'); mkdirSync(dirname(b), { recursive: true }); copyFileSync(ad, b); backups.push('admin.html'); } writeFileSync(ad, adSrc); copied.push('admin.html'); }
+  }
+  const audio = join(target, 'assets', 'js', 'content', 'audio.js');
+  if (!existsSync(audio)) put(tpl('starter', 'assets/js/content/audio.js'), audio);
+  // index.html is never regenerated (it may be customised): only the tags the current template needs are inserted when missing.
+  const idxPath = join(target, 'index.html'), manual = [];
+  if (!existsSync(idxPath)) { writeFileSync(idxPath, indexHtml(deck, title.replace(/\'/g, "'"), version)); copied.push('index.html'); }
+  else {
+    let html = readFileSync(idxPath, 'utf8'); const before = html;
+    const tag = (src) => '<script src="' + src + '"></script>';
+    const ensure = (src, where, anchor) => {
+      if (html.includes(src)) return;
+      const m = new RegExp('([ \t]*)<script src="' + anchor.replace(/[./]/g, '\$&') + '"></script>').exec(html);
+      if (!m) { manual.push(src + ' (add it ' + where + ' ' + anchor + ')'); return; }
+      html = where === 'before' ? html.replace(m[0], m[1] + tag(src) + '\n' + m[0]) : html.replace(m[0], m[0] + '\n' + m[1] + tag(src));
+    };
+    ensure('assets/js/content/audio.js', 'before', 'assets/js/core/narr.js');
+    ensure('assets/js/core/host.js', 'before', 'assets/js/core/platform.js');
+    if (deck) ensure('assets/js/content/overrides.js', 'after', 'assets/js/content/site.js');
+    if (deck) { ensure('assets/js/deck/io.js', 'before', 'assets/js/deck/deck.js'); ensure('assets/js/deck/settings.js', 'after', 'assets/js/deck/deck.js'); if (!html.includes('assets/css/deck.css')) html = html.replace('</head>', '  <link rel="stylesheet" href="assets/css/deck.css">\n</head>'); }
+    if (html !== before) { const b = join(target, '.templar-backup', stamp, 'index.html'); mkdirSync(dirname(b), { recursive: true }); writeFileSync(b, before); backups.push('index.html'); writeFileSync(idxPath, html); copied.push('index.html (tags added)'); }
+  }
+  // Settings added after the site was created: keep what is there, add what is missing.
+  let patched = false;
+  if (!/\blogo\s*:/.test(site)) { site = site.replace(/(version:\s*'[^']*',)/, "$1\n    logo: null,   // path to a logo image, e.g. 'assets/img/brand/logo.svg'. Shown only when set.\n    author: null, // a name / team line. Shown only when set."); patched = true; }
+  if (patched) writeFileSync(sitePath, site);
+  console.log(JSON.stringify({ status: 'ok', mode: 'update', target, deck, refreshed: copied.length, backedUp: backups.length ? { folder: '.templar-backup/' + stamp, files: backups } : 'nothing changed', indexNeedsManualTags: manual.length ? manual : undefined, siteJsPatched: patched, next: deck ? ['node deck-build.mjs ' + target, 'node export-narration.mjs ' + target, 'open index.html?qa'] : ['open index.html?qa'] }, null, 2));
+  process.exit(0);
+}
+
 const title = arg('title', null);
 if (!title) fail('--title is required');
 const id = arg('id', title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site');
-const version = arg('version', '0.1.0');
+const version = arg('version', '1.0.0');
+const author = arg('author', null);
+const logoSrc = arg('logo', null);
+if (logoSrc && !existsSync(resolve(logoSrc))) fail('--logo file not found: ' + logoSrc);
 const langs = arg('langs', 'en').split(',').map((s) => s.trim()).filter(Boolean);
 if (!langs.includes('en')) langs.unshift('en'); // English is the fallback and the source language
 const unknown = langs.filter((l) => !LABELS[l]);
 if (unknown.length) fail('unknown language code(s): ' + unknown.join(', ') + '. Known: ' + Object.keys(LABELS).join(', '));
 
-if (existsSync(target) && readdirSync(target).length) fail('target folder is not empty: ' + target + ' (scaffold never overwrites)');
+if (existsSync(target) && readdirSync(target).length) fail('target folder is not empty: ' + target + ' (scaffold never overwrites; use --update to refresh the template code of an existing site)');
 mkdirSync(target, { recursive: true });
-cpSync(starter, target, { recursive: true });
+cpSync(tpl('starter'), target, { recursive: true });
+const deck = process.argv.includes('--deck');
+if (deck) {
+  cpSync(tpl('deck'), target, { recursive: true });
+  writeFileSync(join(target, 'admin.html'), adminHtml(title, version));
+  // The reader's own button text, so the site renders before deck-build has run (deck-build later regenerates this file).
+  const ui = JSON.parse(readFileSync(tpl('deck-ui', 'en.json'), 'utf8'));
+  const body = '/* GENERATED by scripts/deck-build.mjs. Edit deck/text.en.json, not this file. */' + String.fromCharCode(10) + "PF.addLocale('en', 'deck', " + JSON.stringify({ ui: ui.ui }, null, 1) + ');' + String.fromCharCode(10);
+  writeFileSync(join(target, 'assets', 'locales', 'en', 'deck.js'), body);
+}
+let logoPath = null;
+if (logoSrc) { mkdirSync(join(target, 'assets', 'img', 'brand'), { recursive: true }); logoPath = 'assets/img/brand/' + basename(logoSrc); copyFileSync(resolve(logoSrc), join(target, logoPath)); }
+writeFileSync(join(target, 'index.html'), indexHtml(deck, title, version));
 
 const langsJson = JSON.stringify(langs.map((c) => ({ code: c, label: LABELS[c][0], short: LABELS[c][1] })));
-const fill = (s) => s.replaceAll('{{TITLE}}', title.replace(/'/g, "\\'")).replaceAll('{{ID}}', id).replaceAll('{{VERSION}}', version).replaceAll('{{LANGS_JSON}}', langsJson);
-
-function walk(dir, out = []) {
-  for (const f of readdirSync(dir)) { const p = join(dir, f); statSync(p).isDirectory() ? walk(p, out) : out.push(p); }
-  return out;
-}
+const fill = (s) => s.replaceAll('{{TITLE}}', title.replace(/'/g, "\\'")).replaceAll('{{ID}}', id).replaceAll('{{VERSION}}', version).replaceAll('{{LANGS_JSON}}', langsJson).replaceAll('{{DECK_NS}}', deck ? ", 'deck'" : '').replaceAll('{{LOGO_JSON}}', JSON.stringify(logoPath)).replaceAll('{{AUTHOR_JSON}}', JSON.stringify(author));
 const touched = [];
 for (const f of walk(target)) {
-  if (!/\.(html|js|css)$/.test(f)) continue;
-  const a = readFileSync(f, 'utf8'); const b = fill(a);
+  if (!/\.(html|js|css)$/.test(f) || f.endsWith('index.html')) continue;
+  const a = readFileSync(f, 'utf8'); const b = f.endsWith('admin.html') ? a.replaceAll('{{TITLE}}', title) : fill(a);
   if (a !== b) { writeFileSync(f, b); touched.push(f.slice(target.length + 1)); }
 }
-// index.html's <title> is plain text, not a JS string: undo the backslash escape there.
-const idx = join(target, 'index.html');
-writeFileSync(idx, readFileSync(idx, 'utf8').replaceAll("\\'", "'"));
 
 // Other languages: start from the English text (same keys, so nothing renders as a missing-key marker).
 const enDir = join(target, 'assets', 'locales', 'en');
 for (const lang of langs.filter((l) => l !== 'en')) {
   const dir = join(target, 'assets', 'locales', lang);
   mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(enDir)) {
-    writeFileSync(join(dir, f), readFileSync(join(enDir, f), 'utf8').replace("PF.addLocale('en'", `PF.addLocale('${lang}'`).replace(/^/, `/* TODO translate: copy of the English text. Keep the keys; change only the values. */\n`));
-  }
+  for (const f of readdirSync(enDir)) writeFileSync(join(dir, f), readFileSync(join(enDir, f), 'utf8').replace("PF.addLocale('en'", `PF.addLocale('${lang}'`).replace(/^/, `/* TODO translate: copy of the English text. Keep the keys; change only the values. */\n`));
 }
-console.log(JSON.stringify({ status: 'ok', target, id, title, version, langs, filled: touched.length, next: ['open index.html', 'node verify.mjs ' + target] }, null, 2));
+console.log(JSON.stringify({ status: 'ok', target, id, title, version, author, logo: logoPath, langs, filled: touched.length, deck, next: deck ? ['write deck/slides.json + deck/text.<lang>.json (or node deck-import.mjs <file.pptx> ' + target + ')', 'node deck-build.mjs ' + target, 'node export-narration.mjs ' + target, 'open index.html?qa', 'node verify.mjs ' + target] : ['open index.html', 'node verify.mjs ' + target] }, null, 2));

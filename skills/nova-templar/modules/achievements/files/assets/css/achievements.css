@@ -1,0 +1,32 @@
+/* Achievements module */
+.ach-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+.ach-grid { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.ach-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ach-card.on { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); background: color-mix(in srgb, var(--ok-soft) 70%, var(--surface)); }
+.ach-card.off { opacity: .82; }
+.ach-ico { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--muted); }
+.ach-card.on .ach-ico { background: var(--ok); color: var(--accent-ink); }
+.ach-ico .icon { width: 22px; height: 22px; }
+.ach-body { flex: 1; min-width: 0; } .ach-body b { display: block; } .ach-body p { margin: 2px 0 6px; color: var(--muted); font-size: .94em; }
+.ach-when { color: var(--faint); }
+.ach-bar { position: relative; height: 18px; border-radius: 9px; background: var(--surface-3); overflow: hidden; }
+.ach-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.ach-bar span { position: relative; display: block; text-align: center; font-size: .78em; line-height: 18px; font-weight: 700; mix-blend-mode: normal; color: var(--text); }
+.ach-cert-card input[type=text] { min-width: 220px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface-2); }
+.ach-toast { position: fixed; right: 18px; bottom: 18px; z-index: 90; display: grid; gap: 8px; }
+.ach-toast-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--ok); box-shadow: var(--shadow); animation: ach-in .35s ease both; max-width: min(380px, 90vw); }
+.ach-toast-item .icon { width: 22px; height: 22px; color: var(--ok); flex: none; } .ach-toast-item.out { opacity: 0; transition: opacity .35s; }
+@keyframes ach-in { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ach-toast-item { animation: none; } }
+.ach-print { display: none; }
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.ach-printing > *:not(.ach-print) { display: none !important; }
+  body.ach-printing .ach-print { display: grid !important; place-items: center; min-height: 100vh; color: #111; }
+  .ach-sheet { text-align: center; border: 6px double #333; padding: 56px 64px; max-width: 760px; font-family: Georgia, 'Times New Roman', serif; }
+  .ach-sheet h1 { font-size: 2.2rem; margin: 18px 0; } .ach-name { font-size: 2rem; font-weight: 700; margin: 18px 0; border-bottom: 2px solid #333; padding: 0 24px 6px; display: inline-block; }
+}
+.ach-h { margin: 22px 0 10px; font-size: 1.05rem; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+.ach-rarity { display: block; margin-top: 6px; color: var(--faint); font-weight: 600; }
+.ach-card.rare { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); } .ach-card.rare .ach-rarity { color: var(--warn); }
+.ach-card.on.rare .ach-ico { background: var(--warn); }

@@ -23,7 +23,13 @@
     PF.locales[lang][ns] = isObj(PF.locales[lang][ns]) ? merge(PF.locales[lang][ns], data) : data;
   };
 
-  function lookup(lang, key) {
+  /** Text the author changed in admin.html (assets/js/content/overrides.js): { text: { lang: { fullKey: value } } }. */
+  const authored = (lang, key) => {
+    const o = PF.OVERRIDES && PF.OVERRIDES.text && PF.OVERRIDES.text[lang];
+    return o && Object.prototype.hasOwnProperty.call(o, key) ? o[key] : undefined;
+  };
+  function lookup(lang, key, raw) {
+    if (!raw) { const a = authored(lang, key); if (a !== undefined) return a; }
     let node = PF.locales[lang];
     for (const p of key.split('.')) {
       if (node == null) return undefined;
@@ -48,6 +54,8 @@
       }
       return v;
     },
+    /** The built text of a key, ignoring anything the author changed in admin.html (used by admin.html to offer "restore original"). */
+    base(key, lang) { return lookup(lang || i18n.lang, key, true); },
     /** Is the key present in this exact language (no fallback)? */
     has(key, lang) { return lookup(lang || i18n.lang, key) !== undefined; },
     /** Translated string with {var} interpolation. A missing key renders as ⟦key⟧ so it is impossible to miss. */

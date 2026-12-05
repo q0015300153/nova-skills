@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* nova-templar deck-build: turn the deck's JSON sources into the files the site loads.
+ *
+ *   node deck-build.mjs <site-dir>
+ *
+ * Reads    <site>/deck/slides.json       structure (language-neutral): layouts, points, media, widgets, tables, keepEnglish
+ *          <site>/deck/text.<lang>.json  words for one language: site{title,tagline}, ui{…}, wg{…}, <slideId>{title,lead,note,points[],cues[],w{}}
+ *          <site>/deck/source.json       (optional, from deck-import.mjs) supplies each slide's source links
+ *          the skill's templates/deck-ui/<lang>.json   button and menu text for en, zh-Hant, ja, ko, de (a site's own "ui" wins)
+ *          <site>/deck/inbox/*.json       narration readers added on pages and exported from Settings (folded in, then moved to inbox/done/)
+ *          <site>/deck/additions.json     every added narration: { items: [{ id, slide, at, text: { <lang>: "..." } }] }
+ * Writes   assets/js/content/deck.js          PF.DECK (structure)
+ *          assets/js/content/audio.js         PF.AUDIO: the voice clips found in assets/audio/<lang>/ (a page on disk cannot list a folder)
+ *          assets/locales/<lang>/{common,deck,learn,sim}.js
+ *          deck/translate-todo.json + .md     added narration still missing in some language: translate it into additions.json, run again
+ * Prints a JSON report: per language the slides with missing text, mismatching cue/point counts and over-long cues.
+ * Exit code 1 when English (the fallback) is incomplete; other languages with gaps are reported, and ?qa keeps flagging them. */
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const uiDir = resolve(here, '..', 'templates', 'deck-ui');
+const site = process.argv[2] ? resolve(process.argv[2]) : null;
+const fail = (m) => { console.error(JSON.stringify({ status: 'error', error: m })); process.exit(1); };
+if (!site || !existsSync(join(site, 'deck', 'slides.json'))) fail('usage: deck-build.mjs <site-dir> (needs <site-dir>/deck/slides.json; scaffold with --deck first)');
+const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const struct = readJson(join(site, 'deck', 'slides.json'));
+const slides = struct.slides;
+const ids = new Set();
+for (const s of slides) { if (!s.id || ids.has(s.id)) fail('slide ids must be unique and present: ' + s.id); ids.add(s.id); }
+
+// Site languages come from the site's own settings, so a language added there is built here too.
+const siteJs = readFileSync(join(site, 'assets', 'js', 'content', 'site.js'), 'utf8');
+const langs = [...siteJs.matchAll(/"?code"?\s*:\s*"([^"]+)"/g)].map((m) => m[1]);
+if (!langs.includes('en')) fail('English must be one of the site languages (it is the fallback)');
+
+// ---- Added narration: fold new inbox files into deck/additions.json (ids are never renumbered: audio is named after them).
+const addPath = join(site, 'deck', 'additions.json');
+const additions = existsSync(addPath) ? readJson(addPath) : { items: [] };
+additions.items = additions.items || [];
+const inboxDir = join(site, 'deck', 'inbox');
+const merged = [];
+if (existsSync(inboxDir)) {
+  for (const f of readdirSync(inboxDir).filter((x) => x.endsWith('.json'))) {
+    let data; try { data = readJson(join(inboxDir, f)); } catch (e) { merged.push({ file: f, error: 'not valid JSON' }); continue; }
+    let n = 0;
+    for (const it of data.items || []) {
+      if (!it.slide || !ids.has(it.slide) || !it.text || !it.lang) { merged.push({ file: f, skipped: it.id || '?', why: 'unknown section or empty text' }); continue; }
+      const same = additions.items.find((a) => a.id === it.id);
+      if (same && same.text[it.lang] === it.text) continue;                       // already folded in
+      let id = it.id;
+      if (!id || same) { let k = 0; additions.items.concat([]).forEach((a) => { const m = new RegExp('^' + it.slide + '-u(\\d+)$').exec(a.id); if (m) k = Math.max(k, +m[1]); }); id = it.slide + '-u' + (k + 1); }
+      additions.items.push({ id, slide: it.slide, at: it.at || 'end', text: { [it.lang]: it.text } }); n++;
+    }
+    mkdirSync(join(inboxDir, 'done'), { recursive: true });
+    renameSync(join(inboxDir, f), join(inboxDir, 'done', f));
+    merged.push({ file: f, added: n });
+  }
+}
+if (merged.length || existsSync(addPath)) writeFileSync(addPath, JSON.stringify(additions, null, 1));
+
+// Structure -> PF.DECK, adding each slide's links from the imported deck when it has some and the slide does not set its own.
+let source = null;
+const srcPath = join(site, 'deck', 'source.json');
+if (existsSync(srcPath)) source = readJson(srcPath);
+const deck = slides.map((s) => {
+  const out = { ...s };
+  const m = /^s(\d+)$/.exec(s.id);
+  if (!('links' in s) && source && m) { const src = source.slides[Number(m[1]) - 1]; if (src && src.links.length) out.links = src.links.map((l) => ({ url: l.url, t: l.text })); }
+  return out;
+});
+const keep = (struct.keepEnglish || []).map((k) => 'deck.' + k);
+const banner = '/* GENERATED by scripts/deck-build.mjs from deck/slides.json. Do not edit by hand. */\n';
+mkdirSync(join(site, 'assets', 'js', 'content'), { recursive: true });
+writeFileSync(join(site, 'assets', 'js', 'content', 'deck.js'), banner + 'window.PF = window.PF || {};\nPF.DECK = ' + JSON.stringify(deck, null, 1) + ';\n' + (keep.length ? 'PF.SITE.keepEnglish = (PF.SITE.keepEnglish || []).concat(' + JSON.stringify(keep) + ');\n' : ''));
+
+// ---- Voice clips present in assets/audio/<lang>/ -> PF.AUDIO
+const audio = {};
+for (const lang of langs) {
+  const dir = join(site, 'assets', 'audio', lang);
+  if (!existsSync(dir)) continue;
+  for (const f of readdirSync(dir)) { const m = /^(.+)\.(mp3|m4a|ogg|wav)$/i.exec(f); if (m) (audio[lang] = audio[lang] || {})[m[1]] = m[2].toLowerCase(); }
+}
+writeFileSync(join(site, 'assets', 'js', 'content', 'audio.js'), '/* GENERATED by scripts/deck-build.mjs from the files in assets/audio/<lang>/. A page opened from disk cannot list a folder, so the list lives here. */\nwindow.PF = window.PF || {};\nPF.AUDIO = ' + JSON.stringify(audio, null, 1) + ';\n');
+
+const report = { status: 'ok', slides: slides.length, langs: {}, cues: {}, additions: { total: additions.items.length, merged } };
+const todo = [];
+const EVENT_WORDS = { 'zh-Hant': /投影片|簡報|講者|本場|各位|大家好|問卷|感謝參與|感謝您的參與/, ja: /スライド|ご清聴|本日の発表/, ko: /슬라이드|발표자|청중/, de: /Folie|Vortrag|Referent|Präsentation/ };
+const NOT_FOR_LEARNERS = [/\b(this|the|next|previous) slides?\b/i, /\b(this|the) (deck|presentation|talk|session)\b/i, /\b(presenter|speaker notes?)\b/i, /\b(machine[- ]translat|placeholder|lorem ipsum|TODO|TBD)\b/i, /\bdraft (text|translation)\b/i];
+const en = {};
+let enBad = false;
+for (const lang of ['en', ...langs.filter((l) => l !== 'en')]) {
+  const tp = join(site, 'deck', 'text.' + lang + '.json');
+  const up = join(uiDir, lang + '.json');
+  const tpl = existsSync(up) ? readJson(up) : (readJson(join(uiDir, 'en.json')));
+  const text = existsSync(tp) ? readJson(tp) : null;
+  const issues = [];
+  if (!text) { issues.push('deck/text.' + lang + '.json is missing'); }
+  const T = text || {};
+  const dk = { ui: { ...tpl.ui, ...(T.ui || {}) } };
+  if (T.wg) dk.wg = T.wg;
+  let cueCount = 0;
+  for (const s of slides) {
+    const tx = T[s.id];
+    if (!tx) { if (text) issues.push(s.id + ': no text'); continue; }
+    dk[s.id] = tx;
+    if (!tx.title) issues.push(s.id + ': no title');
+    const np = (s.points || []).length, got = (tx.points || []).length;
+    if (np !== got) issues.push(s.id + ': ' + got + ' point texts for ' + np + ' points');
+    if (s.layout !== 'chapter' && s.layout !== 'cover' && !(tx.cues || []).length) issues.push(s.id + ': no narration cues');
+    cueCount += (tx.cues || []).length;
+    if (EVENT_WORDS[lang]) { const blob2 = [tx.title, tx.lead, tx.note, ...(tx.cues || []), ...(tx.points || []).flatMap((p) => [p.h, p.t])].filter(Boolean).join(' '); const m2 = EVENT_WORDS[lang].exec(blob2); if (m2) (report.wording = report.wording || []).push(lang + ' ' + s.id + ': "' + m2[0] + '" (talk / slide wording does not belong in a guide)'); }
+    // A section lead that mostly restates the first explanation reads as machine-made: say it once.
+    if (tx.lead && (tx.cues || [])[0] && s.layout !== 'chapter') { const g = (x) => { const t = String(x).toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, ''); const o = new Set(); for (let i = 0; i < t.length - 1; i++) o.add(t.slice(i, i + 2)); return o; }; const a = g(tx.lead), b = g(tx.cues[0]); let hit = 0; a.forEach((x) => { if (b.has(x)) hit++; }); if (a.size >= 8 && hit / a.size >= 0.6) (report.wording = report.wording || []).push(lang + ' ' + s.id + ': the lead repeats the first explanation (' + Math.round((hit / a.size) * 100) + '%): rewrite the lead or leave it out'); }
+    if (lang === 'en') { const blob = [tx.title, tx.lead, tx.note, ...(tx.cues || []), ...(tx.points || []).flatMap((p) => [p.h, p.t])].filter(Boolean).join(' \n '); NOT_FOR_LEARNERS.forEach((re) => { const m = re.exec(blob); if (m) (report.wording = report.wording || []).push(s.id + ': "' + m[0] + '" (learner text must not talk about how the page was made)'); }); }
+    if (lang === 'en') en[s.id] = (tx.cues || []).length;
+    else if (en[s.id] !== undefined && (tx.cues || []).length !== en[s.id]) issues.push(s.id + ': ' + (tx.cues || []).length + ' cues, English has ' + en[s.id]);
+    (tx.cues || []).forEach((c, i) => { if (String(c).length > 260) issues.push(s.id + ' cue ' + (i + 1) + ': ' + String(c).length + ' characters (keep a subtitle under ~260)'); });
+    if (s.layout === 'widget' && !tx.w && !(s.widget && s.widget.ref)) issues.push(s.id + ': widget has no text (w)');
+  }
+  // Added narration for this language (extra paragraphs at the end of a section). A language without the text falls back to English.
+  for (const a of additions.items) {
+    const txt = a.text && a.text[lang];
+    if (txt) { dk[a.slide] = dk[a.slide] || {}; (dk[a.slide].extra = dk[a.slide].extra || []).push({ id: a.id, t: txt }); cueCount++; if (String(txt).length > 260) issues.push(a.id + ': added narration is ' + String(txt).length + ' characters (keep a subtitle under ~260)'); }
+  }
+  const siteT = T.site || {};
+  const common = { ...tpl.common, siteTitle: siteT.title || struct.title || 'Presentation', tagline: siteT.tagline || '' };
+  const dir = join(site, 'assets', 'locales', lang);
+  mkdirSync(dir, { recursive: true });
+  const w = (ns, data) => writeFileSync(join(dir, ns + '.js'), '/* GENERATED by scripts/deck-build.mjs' + (ns === 'deck' || ns === 'common' ? ' from deck/text.' + lang + '.json. Edit the JSON, not this file.' : '. Not used by a deck-only site.') + ' */\nPF.addLocale(' + JSON.stringify(lang) + ', ' + JSON.stringify(ns) + ', ' + JSON.stringify(data, null, 1) + ');\n');
+  w('common', common); w('deck', dk); w('learn', { modules: {} }); w('sim', { ui: lang === 'en' ? { notInSim: 'This part is not available in the practice screen.' } : {} });
+  report.langs[lang] = issues.length ? issues : 'ok';
+  report.cues[lang] = cueCount;
+  if (lang === 'en' && issues.length) enBad = true;
+}
+// Which added narration is still missing in which language -> deck/translate-todo.json / .md
+for (const a of additions.items) {
+  const have = Object.keys(a.text || {}), missing = langs.filter((l) => !(a.text && a.text[l]));
+  if (missing.length) todo.push({ id: a.id, slide: a.slide, from: have[0], source: a.text[have[0]], missing });
+}
+const todoJson = join(site, 'deck', 'translate-todo.json'), todoMd = join(site, 'deck', 'translate-todo.md');
+if (todo.length) {
+  writeFileSync(todoJson, JSON.stringify(todo, null, 1));
+  writeFileSync(todoMd, '# Added narration to translate\n\nFor each item, add the missing languages to `text` of the same id in `deck/additions.json` (keep the id), keep every line under 260 characters, then run deck-build and export-narration again.\n\n' + todo.map((x) => '- **' + x.id + '** (' + x.from + '): ' + x.source + '\n  missing: ' + x.missing.join(', ')).join('\n') + '\n');
+} else for (const f of [todoJson, todoMd]) if (existsSync(f)) writeFileSync(f, f.endsWith('.json') ? '[]' : '# Added narration to translate\n\nNothing is waiting for a translation.\n');
+report.additions.needTranslation = todo.length;
+if (todo.length) report.additions.todo = 'deck/translate-todo.md';
+if (report.wording && report.wording.length === 0) delete report.wording;
+// Changes the author saved in admin.html live in assets/js/content/overrides.js and win over the text built here. Report them, so a rebuild never hides them.
+const ovPath = join(site, 'assets', 'js', 'content', 'overrides.js');
+if (existsSync(ovPath)) {
+  try {
+    const PFo = {}; new Function('window', 'PF', readFileSync(ovPath, 'utf8'))({ PF: PFo }, PFo);
+    const ov = PFo.OVERRIDES || {}, ids = new Set(slides.map((s) => s.id)), texts = Object.values(ov.text || {}).reduce((a, o) => a + Object.keys(o).length, 0);
+    const lists = Object.values(ov.cues || {}).reduce((a, o) => a + Object.keys(o).length, 0);
+    const gone = [...Object.values(ov.text || {}).flatMap((o) => Object.keys(o).map((k) => k.split('.')[1])), ...Object.values(ov.cues || {}).flatMap((o) => Object.keys(o))].filter((id) => !ids.has(id));
+    if (texts || lists) report.authorChanges = { file: 'assets/js/content/overrides.js', text: texts, narrationLists: lists, note: 'These win over the rebuilt text. To take the rebuilt wording instead, restore the section in admin.html (or delete its entries) and save.', ...(gone.length ? { sectionsNoLongerInDeck: [...new Set(gone)] } : {}) };
+  } catch (e) { report.authorChanges = { error: 'overrides.js could not be read: ' + e.message }; }
+}
+report.status = enBad ? 'english-incomplete' : (Object.values(report.langs).some((v) => v !== 'ok') || todo.length || report.wording) ? 'gaps' : 'ok';
+console.log(JSON.stringify(report, null, 1));
+process.exit(enBad ? 1 : 0);

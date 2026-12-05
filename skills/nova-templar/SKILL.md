@@ -18,7 +18,11 @@ It is deliberately **not tied to any product or domain**. The same pattern teach
 
 Supporting files (read when needed):
 - `templates/starter/` — a working, empty-but-runnable site (shell, router, i18n, store, simulator engine, one sample lab, `?qa`). `scripts/scaffold.mjs` copies it.
-- `scripts/scaffold.mjs` — create a new site from the starter (never overwrites).
+- `scripts/scaffold.mjs` — create a new site from the starter (never overwrites). Title and `v<version>` always show in the top bar; a logo and an author line appear **only** if given (`--logo`, `--author`). `--update` refreshes template code in an existing site without touching its content.
+- `scripts/deck-import.mjs`, `scripts/deck-build.mjs`, `scripts/export-narration.mjs` — guidebook mode: import a `.pptx` into draft structure and text, build the site data and locales (and fold in narration that readers added), export narration scripts and subtitles for dubbing.
+- `admin.html` (scaffolded with every guidebook site) — the same site as `index.html` (same look and layout) with editing added on the page: text, narration lines, subtitles (download, and drag-and-drop upload in any language), voice files dropped in; saves as an update zip to unpack over the site folder. `index.html` stays the release version.
+- `references/guidebook-and-narration.md` — guidebook (encyclopedia, **not a slide player**) authoring rules, the narration/audio model, the dubbing hand-off, multi-language rules.
+- `references/host-integration.md` + `host-contract.d.ts` — the interface a parent system uses to embed the site: progress / manifest / state schemas and the postMessage protocol (`PF.host`). nova-templar defines the interface only; it never builds the parent.
 - `scripts/verify.mjs` — syntax-check every script (safe default); with `--run-browser` (user's explicit OK only) also runs the site's `?qa` in a headless browser; prints JSON.
 - `references/architecture.md` — the file layout, the `file://` constraints and why each rule exists, extension points.
 - `references/simulation-and-labs.md` — how to model the real system, write labs, and the step contract (`done` / `target` / `auto` / `ask`).
@@ -37,6 +41,7 @@ A teaching site grows over many sessions. Re-establish what is true *now*:
 | The plan of record: audience, decisions, open items, change log | `docs/learning/<site>-plan.md` (or the project's existing plan/README) — **a recorded decision is a constraint, not something to re-ask** |
 | Current structure | `assets/js/content/course.js` (modules, lessons, lab links), the labs registered in `assets/js/sim/labs*.js` |
 | Current health | run `node <skill-dir>/scripts/verify.mjs <site-dir>` — report findings count, never "looks fine" |
+| Pending maintenance on a guidebook site | `deck/inbox/*.json` (narration readers added and exported from Settings), a non-empty `deck/translate-todo.json`, new clips in `assets/audio/<lang>/`, a newer template than the site's code. If any exists, **that is the task**: run the maintenance sequence in `references/guidebook-and-narration.md` (`scaffold --update` → `deck-build` → translate the todo into `deck/additions.json` → `deck-build` → `export-narration` → `?qa`) without being asked again |
 | Access to the real system | whether the user has said the real app may be opened **read-only** (see *Source of truth*) |
 | Tooling available | Node 18+ (for the scripts), a Chrome/Edge/Chromium (for `verify.mjs`) |
 
@@ -51,7 +56,7 @@ A teaching site grows over many sessions. Re-establish what is true *now*:
 
 This is the rule that separates a teaching site people trust from one they ignore.
 
-1. **Look at the real application first** — its screens, tabs, buttons, dialogs, field names, empty states, and the order of the flow. If the user has authorized it and a browser is available, open it **read-only** (use `nova-ghost` if installed): view pages, tabs and dialogs; **never submit, create, approve, delete or send anything**, and close dialogs afterwards. If there is no access, ask for screenshots, a recording (`nova-overseer`), or the vendor's public documentation — and say which of those the simulation is based on.
+1. **Look at the real application first** — its screens, tabs, buttons, dialogs, field names, empty states, and the order of the flow. If the user has authorized it and a browser is available, open it **read-only** (a browser-automation tool, if one is available): view pages, tabs and dialogs; **never submit, create, approve, delete or send anything**, and close dialogs afterwards. If there is no access, ask for screenshots, a recording (`nova-overseer`), or the vendor's public documentation — and say which of those the simulation is based on.
 2. **Copy structure and wording; invent only the data.** Same tabs, same button text, same dialog fields, same flow. Names of people, numbers, dates, IDs and amounts are always fictional. Never copy a real person, record, cost or internal identifier into the site.
 3. **Labels of the simulated product stay in the product's own language** (the words on the real screen, e.g. **New item**, **Create**); the *explanations around them* are translated. The teaching site's **own controls and text are not product labels**: its buttons (Hint, Do it for me, Restart), its progress text and its site title are translated like any other learner text. Decide per key, in the plan, which of the two a string is.
 4. **Anything that is not real UI is visibly marked** — a teaching note, an explanation shown on click — using the `.fx-note` style, so the learner can tell what is the product and what is the teacher.
@@ -88,9 +93,19 @@ State the tier you are in. Deliver **one tier per turn** unless the user says "a
 | **4 Simulate** | Model the real app in `assets/js/sim/apps-*.js` (state, screens, dialogs) | screens that mirror the real ones |
 | **5 Labs** | Define labs in `assets/js/sim/labs*.js` as state-reaching steps with `target` and `auto` | practice that can be completed, hinted and auto-played |
 | **6 Text** | English first (`assets/locales/en/*.js`), then each language | all strings; no `⟦key⟧` |
-| **7 Extras** *(only if asked)* | Organisation settings editor, system map, glossary, certificates, deck mode | see `references/architecture.md` → *Extension points* |
-| **8 Prove** | `verify.mjs` → findings 0; then look at it (screenshots at 1366×768 and a wide size; play two labs by hand as a learner) | the QA result in the plan's change log |
-| **9 Hand over** | Update the plan (version, change log, open items), README with *how to open / how to edit / how to share*, bump `PF.SITE.version` | a folder that can be zipped and shared |
+| **7 Extras** *(only if asked)* | Organisation settings editor, system map, glossary, certificates, guidebook from a document (`scaffold --deck`, `references/guidebook-and-narration.md`) | see `references/architecture.md` → *Extension points* |
+| **8 Prove** | `verify.mjs` syntax check passes; `?qa` opened in a visible browser reports findings 0 (or the user pastes the result back); then look at it (screenshots at 1366×768 and a wide size; play two labs by hand as a learner) | the QA result in the plan's change log |
+| **9 Hand over** | Update the plan (version, change log, open items), README with *how to open / how to edit / how to share*, bump `PF.SITE.version` | a folder that can be zipped and shared; then offer the *Advanced modules* in one line |
+
+### Advanced modules — offer after the base is delivered
+
+Advanced features are **not** part of the base build and not listed in the tiers above. They live in `modules/<name>/` (no `SKILL.md`, so they are never shown or called as skills). At Tier 9, once the base site is verified and handed over, offer them in one line; **load a module's `MODULE.md` only if the user says yes**, then follow it.
+
+| Module | Offer when | Read |
+|---|---|---|
+| `achievements` | the site has several lessons, labs or chapters and the learner would benefit from milestones, or a parent system wants badges / XP / a certificate | `modules/achievements/MODULE.md` |
+
+Modules install with `node <skill-dir>/scripts/add-module.mjs <module> <site-dir>` and plug in through `PF.ext`; the base works without them. See `modules/README.md`.
 
 ### Intake — ask only what has no safe default
 
@@ -104,7 +119,9 @@ Read the repo first. Then ask, in one batch, only the blockers; state every othe
 | Languages | English only; each extra language is real work — list the cost |
 | Delivery | Offline folder, double-click `index.html`; no server, no network |
 | Confidential content? (internal names, real screenshots) | Treat as confidential: fictional data, nothing sent to external services |
-| Teaching style | Lessons + practice labs; add a presentation (deck) mode only if asked |
+| Teaching style | Lessons + practice labs. If the source is an existing document or talk, build a **guidebook** (mentor-voiced chapters with things to try; never a slide player) — see `references/guidebook-and-narration.md` |
+| Narration / languages | Narration is shown beside the content on every page (with or without voice) and doubles as subtitles. Voice clips are optional per line: listen buttons and the voice switch appear only for a language that has clips. Readers can add / edit / hide narration lines and download subtitles; the author edits the site's own narration, subtitles, voice and text in `admin.html` (interface in all five languages). English default; add languages only as asked, each translated from English |
+| Logo / author | None by default. Add them only when the user names them (`scaffold --logo`, `--author`) |
 
 ---
 
@@ -179,7 +196,7 @@ Corporate security tools (SentinelOne, CrowdStrike, Defender for Endpoint…) tr
 
 ## Constraints
 
-- DO NOT invoke another skill's logic; `[NEXT]` is metadata.
+- Other skills are never required. If a browser-automation or video-reading tool is available you may use it for observation; `[NEXT]` is metadata only.
 - **Never submit, create, approve, delete or send anything on the real system** while observing it, and never copy real names, IDs, amounts or internal URLs into the site.
 - **Never write learner text that exposes the working process** (see *Learner text*).
 - **Never trigger security tooling**: no hidden/headless browser without the user's explicit OK, no process killing or enumeration, no retry loops (see *Safe on managed machines*).
