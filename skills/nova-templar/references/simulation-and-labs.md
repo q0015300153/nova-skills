@@ -84,6 +84,6 @@ S.LABS.push({
 
 ## 7. Self-test and playtest
 
-`node scripts/verify.mjs <site>` is a syntax check by default (`?qa` runs only with `--run-browser`, with the user's OK). Open `index.html?qa` in a visible browser: it plays **every lab to the end through `auto()`** and flags: a step with no `target`, a `target` key that does not exist on screen, an `auto()` that throws, a step still not done after `auto()`, or a lab that never finishes. Fix these before anything else.
+`node scripts/verify.mjs <site>` is a syntax check by default (`?qa` runs with `--cdp` in an already open debug browser, or with `--run-browser` headless after the user's OK). Open `index.html?qa` in a visible browser: it plays **every lab to the end through `auto()`** and flags: a step with no `target`, a `target` key that does not exist on screen, an `auto()` that throws, a step still not done after `auto()`, or a lab that never finishes. Fix these before anything else.
 
 Then playtest by hand: follow only the highlights, once with **Hint**, once with **Do it for me**, and once by clicking around freely (a wrong click must not break the lab).

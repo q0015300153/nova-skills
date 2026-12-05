@@ -10,11 +10,11 @@ description: |
 
 ## Purpose
 
-Lets an AI assistant operate a browser the way a person would: through the user's own signed-in session, one visible action at a time. No Selenium, Playwright or driver — a Chromium-based browser exposing a local debugging port and Node.js 18+ are enough.
+Operates a browser the way a person would: through the user's own signed-in session, one visible action at a time. No Selenium, Playwright or driver — a Chromium-based browser with a local debugging port and Node.js 18+ suffice.
 
-**Standalone skill**: needs no other `nova-*` skill. Skills named in `[NEXT]` are advisory pointers only.
+**Standalone skill**: needs no other `nova-*` skill; skills in `[NEXT]` are advisory pointers only.
 
-Supporting files (in this skill's folder):
+Files in this skill's folder:
 - `scripts/ensure-browser.mjs` — detect-or-launch bootstrap (run first, every session).
 - `scripts/cdp.mjs` — the control script; `node cdp.mjs help` lists every command.
 - `references/setup-and-troubleshooting.md` — command table, dialog handling, pitfalls. Read it when a command fails or the page behaves unexpectedly.
@@ -25,30 +25,30 @@ Supporting files (in this skill's folder):
 
 1. **Run the bootstrap — never ask the user to launch anything by hand:**
    `node <skill-dir>/scripts/ensure-browser.mjs [startUrl]`
-   It detects a CDP browser on `127.0.0.1:9222` (`CDP_PORT` to change) and, if none exists, **launches a dedicated-profile Chrome/Edge/Chromium** (profile `~/.nova-ghost/profile-<port>`, never the user's everyday profile) and waits for the port. It prints JSON: `status` (`ready` | `launched` | `error`), browser, profile, tab list. On `error`, follow its `hint`.
-2. If `status` is `launched`, the profile is fresh: the **human** signs in to the sites needed (`[NEEDS YOU]`). Do not proceed on an unauthenticated page.
-3. Control the browser with `node <skill-dir>/scripts/cdp.mjs <command>` (select a tab with `CDP_TAB=<id prefix>` or `CDP_MATCH=<url fragment>`). Tab ids change when tabs close — run `tabs` again instead of reusing a remembered id.
-4. Identify **which account and site** the target tab is signed into (`info`, then `text` on the account area, or a screenshot) before any action. A wrong-account action is the costliest browser mistake.
+   It detects a CDP browser on `127.0.0.1:9222` (`CDP_PORT` to change) or else **launches a dedicated-profile Chrome/Edge/Chromium** (profile `~/.nova-ghost/profile-<port>`, never the user's everyday profile) and waits for the port. It prints JSON: `status` (`ready` | `launched` | `error`), browser, profile, tab list. On `error`, follow its `hint`.
+2. If `status` is `launched`, the profile is fresh: the **human** signs in to the needed sites (`[NEEDS YOU]`). Do not proceed on an unauthenticated page.
+3. Control the browser with `node <skill-dir>/scripts/cdp.mjs <command>` (tab: `CDP_TAB=<id prefix>` or `CDP_MATCH=<url fragment>`). Tab ids change when tabs close — run `tabs` again, never reuse a remembered id.
+4. Identify **which account and site** the target tab is signed into (`info`, then `text` on the account area, or a screenshot) before any action; a wrong-account action is the costliest mistake.
 
-What STEP 0 reads is a fact about this machine now, not a memory from earlier in the conversation.
+STEP 0 results are facts about this machine now, not memory from earlier in the conversation.
 
 ---
 
 ## Operating Loop (one action at a time)
 
-1. **See** — `text` (or `text "<css>"` for one region) reads the page as text and is the cheapest way to see; `find "<label>"` lists matching controls. Take a screenshot (`shot`) only for what text cannot settle: layout, colour, images, canvases.
+1. **See** — `text` (or `text "<css>"` for one region) is the cheapest way to see; `find "<label>"` lists matching controls. Use `shot` only for what text cannot settle: layout, colour, images, canvases.
 2. **Act** — a single click, input, key or navigation.
-3. **Verify** — see again (`wait "<expected text>"` when the result takes time); confirm the action took effect before the next step.
+3. **Verify** — see again (`wait "<expected text>"` when slow); confirm the action took effect before the next step.
 
 ### Rules
 
-- **Prefer labels to coordinates.** `clicktext "<label>"` finds a visible control by its text or accessible name and clicks it (when several match, read the list and pass the number). Use `click x y` only for canvases or when the DOM is unreachable; coordinates are CSS pixels = screenshot pixels ÷ `devicePixelRatio` (`info`).
-- **Stay in the background by default.** Do not steal the user's window focus. Bring the browser to the front (`front`) only when needed — content fails to load or render, a screenshot is blank, commands time out because the tab is throttled — then retry.
+- **Prefer labels to coordinates.** `clicktext "<label>"` clicks a visible control by text or accessible name (several matches: read the list, pass the number). `click x y` only for canvases or an unreachable DOM; CSS pixels = screenshot pixels ÷ `devicePixelRatio` (`info`).
+- **Stay in the background.** Do not steal window focus; `front` only when content fails to render, a screenshot is blank, or commands time out from throttling — then retry.
 - **Long or special-character text** goes through a file and `typefile`, never an inline shell string.
-- **Editors** (rich-text, code editors): click to focus, `selectall`, then `typefile`/`paste`. Content inside cross-origin iframes cannot be read with `eval`; use clicks and keys.
-- **JavaScript dialogs are dismissed by default** (Cancel / stay on the page) and reported as `DIALOG <type> "<message>" → dismissed`. Accepting one is a decision: when the dialog confirms something irreversible, it is a hard stop; otherwise repeat the action with `CDP_DIALOG=accept`. A dialog that was open before the command started is cancelled with `dialog dismiss`.
+- **Editors** (rich-text, code): click to focus, `selectall`, then `typefile`/`paste`. Cross-origin iframe content cannot be read with `eval`; use clicks and keys.
+- **JavaScript dialogs are dismissed by default** and reported as `DIALOG <type> "<message>" → dismissed`. Accepting is a decision: a dialog confirming something irreversible is a hard stop; otherwise repeat the action with `CDP_DIALOG=accept`. A dialog already open before the command is cancelled with `dialog dismiss`.
 - **Unsaved changes**: never reload or navigate away from a page with unsaved edits.
-- **Read via the page's own origin.** A same-origin `fetch` for read-only GETs is more reliable than parsing the screen. Writes go through the visible UI unless the user says otherwise.
+- **Read via the page's own origin**: a same-origin `fetch` for read-only GETs beats parsing the screen. Writes go through the visible UI unless the user says otherwise.
 
 ### Hard stops — hand control back to the human
 
@@ -65,13 +65,21 @@ What STEP 0 reads is a fact about this machine now, not a memory from earlier in
 
 ---
 
+## Plain Answer First (every reply)
+
+The reader has never seen this skill's labels. **Every chat reply opens with two parts**, in the user's language and everyday words — no bracket labels, IDs or skill names, no unexplained jargon:
+
+1. **Bottom line** — at most 3 sentences: what was done or found and whether they can move on (yes · not yet, because … · you need to choose).
+2. **Your next step** — numbered, at most 3, most important first. Each step can be done exactly as written (the command to run, the file to open, or the words to reply) and says what it unblocks. Another skill's work is offered as a request ("ask me to test it"). Mark optional steps; never pad; one line when nothing is needed.
+
+**Then stop**, unless the user needs something the opening could not carry. Only then add `Details`, in this skill's labelled format, limited to: **problems** (failed, risky, unverified, unread, or assumed for the user — never dropped; full detail only when blocking or high severity, otherwise one line each) · **material** a step or decision needs (table, code, diff) · **locations** of what was created or changed · **what the user asked to see**. Each item appears once in the whole reply: what a step already says is not repeated as a to-do, task block, table row, status line or pointer to another skill, so `[NEEDS YOU]` and `[NEXT]` (or their equivalents) hold only what the steps did not cover and are omitted when empty. Passes and unchanged or empty items stay out of chat, even where a section says "always" or "in full". Records and files keep the full format.
+
 ## Response Discipline
 
-- **Language**: follows the user's language; code, commands and file paths are never translated.
-- **No preamble, no filler.** Report findings, decisions and milestones — not each click.
-- **Reasoning is not output.** Which lookup strategy was tried is not reported; what was found, done or blocked is.
-- Name resources exactly (`tab <id prefix>`, the URL path, the exact button text), never "the page".
-- Mark anything not directly observed `[⚠️ INFERRED]`; mark platform behaviour you could not confirm `[⚠️ VERIFY IN DOCS]`.
+- Code, commands and file paths are never translated.
+- Report findings, decisions and milestones, not each click or lookup strategy tried.
+- Name resources exactly (`tab <id prefix>`, URL path, exact button text), never "the page".
+- Mark anything not directly observed `[⚠️ INFERRED]`; platform behaviour you could not confirm `[⚠️ VERIFY IN DOCS]`.
 - Anything only the user can do (log in, approve, close the debug browser) goes in one `[NEEDS YOU]` list.
 
 ```
@@ -85,16 +93,16 @@ What STEP 0 reads is a fact about this machine now, not a memory from earlier in
 ```
 
 ### [NEXT] *(advisory only)*
-- **nova-probe** — the browser work revealed something that must be built; name it
-- **nova-immortal** — a UI behaviour or access control needs adversarial verification
-- **nova-adjutant** — the procedure or finding should be recorded in `docs/`
-- **nova-templar** — the observed screens and flow should become a hands-on teaching site
-- **nova-sensor** — the state of the project needs a fresh scan before continuing
+- **nova-probe** — browser work revealed something to build; name it
+- **nova-immortal** — UI behaviour or access control needs adversarial verification
+- **nova-adjutant** — procedure or finding belongs in `docs/`
+- **nova-templar** — observed screens and flow should become a teaching site
+- **nova-sensor** — project state needs a fresh scan first
 
 ---
 
 ## Constraints
 
-- **Handoff Loop Safeguard**: if the same action fails the same way twice with no new information, stop and report `[⚠️ HANDOFF LOOP DETECTED]` with the evidence instead of retrying.
+- **Handoff Loop Safeguard**: same action failing the same way twice with no new information: stop and report `[⚠️ HANDOFF LOOP DETECTED]` with the evidence.
 - **Dead Reckoning Protocol**: a previous tab id, account or page state is trusted only when the user confirms nothing changed; STEP 0 still runs.
-- **Markdown integrity**: every fence opened is closed, every table row complete.
+- **Markdown integrity**: every fence closed, every table row complete.

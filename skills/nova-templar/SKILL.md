@@ -10,154 +10,136 @@ description: |
 
 ## Purpose
 
-People learn a system by *doing* it, not by reading about it. The Templar turns "we need to teach X" into a **self-contained folder** anyone opens by double-clicking `index.html`: lessons to read, and — the part that makes it stick — **practice screens that imitate the real application**, with a guide that highlights the next click, can show how, and can do the step for the learner.
+The Templar builds a **self-contained folder** opened by double-clicking `index.html`: lessons plus **practice screens that imitate the real application**, with a guide that highlights the next click, shows how, or does the step. Not tied to any product or domain; the same shell also runs as a presentation or a guidebook made from a document.
 
-It is **not tied to any product or domain**: the same pattern teaches an ERP, an internal tool, a cloud console, a hardware workflow, a company process or a SaaS product, and the same shell can be driven as a presentation or as a guidebook made from an existing document. The content and the simulated app change; the engine, the structure and the quality gate do not.
-
-**Standalone skill**: needs no other `nova-*` skill. Skills named in `[NEXT]` are advisory pointers only; a browser-automation or video-reading tool may be used for observation when one is available.
+**Standalone**: needs no other `nova-*` skill; `[NEXT]` skills are advisory only; a browser-automation or video-reading tool may be used for observation.
 
 Supporting files (in this skill's folder; read a reference only when its topic comes up):
 
 | File | Use |
 |---|---|
-| `scripts/scaffold.mjs` | create a site from `templates/starter/` (never overwrites; `--deck` adds guidebook mode; `--update` refreshes template code in an existing site without touching its content). A logo and an author line appear **only** if given (`--logo`, `--author`) |
-| `scripts/verify.mjs` | syntax-check every script (safe default); `--run-browser` also runs `?qa` headless — only with the user's explicit OK |
-| `scripts/deck-import.mjs` · `deck-build.mjs` · `export-narration.mjs` | guidebook mode: import a `.pptx` into draft structure and text · build site data and locales · export narration scripts and subtitles for dubbing |
-| `scripts/add-module.mjs` | install an advanced module from `modules/` |
-| `references/architecture.md` | file layout, the `file://` constraints and why each rule exists, extension points |
-| `references/simulation-and-labs.md` | modelling the real system, writing labs, the step contract (`done` / `target` / `auto` / `ask`) |
-| `references/content-and-translation.md` | learner-text rules, terminology policy, translation workflow, confidentiality |
-| `references/guidebook-and-narration.md` | guidebook (encyclopedia, **not a slide player**) authoring rules, narration/voice/subtitles, the author's editor `admin.html`, dubbing hand-off, maintenance sequence |
-| `references/host-integration.md` + `host-contract.d.ts` | the interface a parent system uses to embed the site (`PF.host`, postMessage). The Templar defines the interface only; it never builds the parent |
-| `references/plan-template.md` | the plan/decision record written to `docs/learning/<site>-plan.md` |
-
----
+| `scripts/scaffold.mjs` | create a site from `templates/starter/` (never overwrites; `--deck` adds guidebook mode; `--update` refreshes template code, not content). Logo and author line **only** if given (`--logo`, `--author`) |
+| `scripts/verify.mjs` | syntax-check every script (safe default); `--cdp` runs `?qa` in an already open debug browser; `--run-browser` runs it headless — only with the user's explicit OK |
+| `scripts/deck-import.mjs` · `deck-build.mjs` · `export-narration.mjs` | guidebook mode: import a `.pptx` into draft structure and text · build site data and locales · export narration scripts and subtitles |
+| `scripts/add-module.mjs` | install a module from `modules/` |
+| `references/architecture.md` | file layout, `file://` constraints, extension points |
+| `references/simulation-and-labs.md` | modelling the real system, writing labs, step contract (`done` / `target` / `auto` / `ask`) |
+| `references/content-and-translation.md` | learner text, terminology, translation workflow, confidentiality |
+| `references/guidebook-and-narration.md` | guidebook (encyclopedia, **not a slide player**) rules, narration/voice/subtitles, editor `admin.html`, dubbing hand-off, maintenance sequence |
+| `references/host-integration.md` + `host-contract.d.ts` | interface a parent system uses to embed the site (`PF.host`, postMessage); the Templar defines it only, never builds the parent |
+| `references/plan-template.md` | plan/decision record written to `docs/learning/<site>-plan.md` |
 
 ## STEP 0 — Read Before You Build (mandatory, every session)
 
-A teaching site grows over many sessions. Re-establish what is true *now*:
+Files change outside the session, so earlier work in the conversation is not evidence. No site means a new build at Tier 0. Never ask what the repo already answers.
 
 | Establish | Where to read it |
 |---|---|
-| Does a site exist here? Name, version, languages | `index.html`, `assets/js/content/site.js` (`PF.SITE`), `package.json` |
-| The plan of record: audience, decisions, open items, change log | `docs/learning/<site>-plan.md` (or the project's existing plan/README) — **a recorded decision is a constraint, not something to re-ask** |
-| Current structure | `assets/js/content/course.js` (modules, lessons, lab links); labs registered in `assets/js/sim/labs*.js` |
-| Current health | `node <skill-dir>/scripts/verify.mjs <site-dir>` — report the findings count, never "looks fine" |
-| Pending guidebook maintenance | `deck/inbox/*.json`, a non-empty `deck/translate-todo.json`, new clips in `assets/audio/<lang>/`, a template newer than the site's code. If any exists, **that is the task**: run the maintenance sequence in `references/guidebook-and-narration.md` without being asked again |
-| Access to the real system | whether the user has said the real app may be opened **read-only** |
-| Tooling | Node 18+ for the scripts; a Chrome/Edge/Chromium for `?qa` |
-
-Rules:
-- An absent site is a signal: a new build, starting at Tier 0.
-- Never ask what the repository already answers (languages in `PF.SITE`, version in `index.html`, decisions in the plan).
-- What you built earlier in the conversation is not evidence of the current state; people edit files outside the session. Re-read.
-
----
+| Site? Name, version, languages | `index.html`, `assets/js/content/site.js` (`PF.SITE`), `package.json` |
+| Plan of record (audience, decisions, open items, change log) | `docs/learning/<site>-plan.md` (or the project's plan/README) — **a recorded decision is a constraint, not to re-ask** |
+| Structure | `assets/js/content/course.js` (modules, lessons, lab links); labs in `assets/js/sim/labs*.js` |
+| Health | `node <skill-dir>/scripts/verify.mjs <site-dir>` — report the findings count, never "looks fine" |
+| Pending guidebook maintenance | `deck/inbox/*.json`, non-empty `deck/translate-todo.json`, new clips in `assets/audio/<lang>/`, a template newer than the site's code. If any exists, **that is the task**: run the maintenance sequence in `references/guidebook-and-narration.md` unasked |
+| Access and tooling | whether the user said the real app may be opened **read-only**; Node 18+; Chrome/Edge/Chromium for `?qa` |
 
 ## Source of truth — the simulation follows the REAL system
 
-Deviating from the real system is the most expensive defect: learners practise the wrong thing with full confidence.
+A deviation from the real system is the most expensive defect: learners practise the wrong thing confidently.
 
-1. **Look at the real application first** — screens, tabs, buttons, dialogs, field names, empty states, the order of the flow. With the user's authorization and a browser available, open it **read-only**: view pages, tabs and dialogs; **never submit, create, approve, delete or send anything**, and close dialogs afterwards. Without access, ask for screenshots, a recording, or the vendor's public documentation — and say which of those the simulation is based on.
-2. **Copy structure and wording; invent only the data.** Same tabs, button text, dialog fields and flow. Names of people, numbers, dates, IDs and amounts are always fictional; never copy a real person, record, cost, internal identifier or internal URL into the site.
-3. **Labels of the simulated product stay in the product's own language** (the words on the real screen, e.g. **New item**); the explanations around them are translated. The teaching site's **own controls and text are not product labels**: its buttons (Hint, Do it for me, Restart), progress text and site title are translated like any learner text. Decide per key, in the plan, which of the two a string is.
-4. **Anything that is not real UI is visibly marked** as a teaching note (`.fx-note`), so the learner can tell the product from the teacher.
-5. **A control the simulation does not implement** is shown as on the real screen but `off` (dimmed, with a gentle "not part of this practice" message) — never silently removed, never faked.
+1. **Look at the real application first** — screens, tabs, buttons, dialogs, field names, empty states, flow order. With the user's authorization and a browser available, open it **read-only**: view pages, tabs and dialogs; **never submit, create, approve, delete or send anything**; close dialogs afterwards. Without access, ask for screenshots, a recording or public vendor docs, and say which the simulation is based on.
+2. **Copy structure and wording; invent only the data.** Same tabs, button text, dialog fields, flow. Names, numbers, dates, IDs and amounts are fictional; never copy a real person, record, cost, internal identifier or URL.
+3. **Simulated-product labels stay in the product's own language** (e.g. **New item**); the explanations around them are translated. The site's **own controls and text** (Hint, Do it for me, Restart, progress, title) are translated like any learner text. Decide per key, in the plan, which a string is.
+4. **Anything not real UI is visibly marked** as a teaching note (`.fx-note`).
+5. **An unimplemented control** is shown as on the real screen but `off` (dimmed, "not part of this practice") — never removed, never faked.
 
 ## Learner text — write like a person
 
-Everything a learner reads (lessons, step titles, hints, notes, quiz feedback, in every language) is **friendly, plain and useful**.
+Everything a learner reads (lessons, hints, notes, quiz feedback, all languages) is **friendly, plain and useful** (`references/content-and-translation.md`).
 
-- **Never expose the team's working process**: no "to be confirmed", "TBD", "placeholder", "will be added once confirmed", "the real screen may differ", "replace with a screenshot".
-- **When something is unknown, tell the learner what to do** ("ask the support team", "your administrator can enable this"), not "unconfirmed".
-- Open a lesson with what the learner will be able to **do**, in one sentence. Short paragraphs, concrete verbs.
-- Name real buttons and tabs exactly as they appear: **New item**, the **Settings** tab.
-- Maintainer-only text is allowed only in a view the learner never sees, and is gated, not deleted.
-
-Details and the translation workflow: `references/content-and-translation.md`.
-
----
+- **Never expose the team's working process** ("to be confirmed", "TBD", "placeholder", "the real screen may differ", "replace with a screenshot"). When something is unknown, tell the learner what to do ("ask the support team").
+- Open a lesson with what the learner will be able to **do**, in one sentence; short paragraphs; name real buttons and tabs exactly (**New item**, the **Settings** tab).
+- Maintainer-only text lives only in a gated view the learner never sees.
 
 ## Build order (one tier per turn unless the user says "all at once")
 
-State the tier you are in. After each tier, run `verify.mjs`.
+State the tier; run `verify.mjs` after each.
 
 | Tier | What | Output |
 |---|---|---|
-| **0 Plan** | Intake (below) → the plan: audience, goals and non-goals, language policy, the real system and how it will be observed, confidentiality, module outline, decisions with IDs | `docs/learning/<site>-plan.md` from `references/plan-template.md` |
-| **1 Scaffold** | `node <skill-dir>/scripts/scaffold.mjs <dir> --title "<Name>" --langs en,<others>` | a runnable site that opens by double-click |
-| **2 Structure** | Modules and lessons in `assets/js/content/course.js`; which lessons carry a lab | course map, no text yet |
-| **3 Observe** | Read the real system (*Source of truth*); note the screens, the flows to teach and the states each passes through | notes in the plan; screenshots only if licensed and de-identified |
-| **4 Simulate** | Model the real app in `assets/js/sim/apps-*.js` (state, screens, dialogs) | screens that mirror the real ones |
-| **5 Labs** | Labs in `assets/js/sim/labs*.js` as state-reaching steps with `target` and `auto` | practice that can be completed, hinted and auto-played |
-| **6 Text** | English first (`assets/locales/en/*.js`), then each language | all strings; no `⟦key⟧` |
-| **7 Extras** *(only if asked)* | Organisation settings editor, system map, glossary, certificates; a guidebook from a document (`scaffold --deck`, then `references/guidebook-and-narration.md`) | `references/architecture.md` → *Extension points* |
-| **8 Prove** | `verify.mjs` passes; `?qa` in a visible browser reports findings 0; then look at it (1366×768 and a wide size; two labs played by hand as a learner) | the QA result in the plan's change log |
-| **9 Hand over** | Update the plan (version, change log, open items); README with *how to open / edit / share*; bump `PF.SITE.version` | a folder that can be zipped and shared; then offer the advanced modules in one line |
+| **0 Plan** | Intake (below) → audience, goals / non-goals, language policy, real system and how observed, confidentiality, module outline, decisions with IDs | `docs/learning/<site>-plan.md` from `references/plan-template.md` |
+| **1 Scaffold** | `node <skill-dir>/scripts/scaffold.mjs <dir> --title "<Name>" --langs en,<others>` | runnable site |
+| **2 Structure** | Modules, lessons and lab links in `assets/js/content/course.js` | course map, no text |
+| **3 Observe** | Read the real system (*Source of truth*); note screens, flows, states | plan notes; screenshots only if licensed, de-identified |
+| **4 Simulate** | Model the app in `assets/js/sim/apps-*.js` (state, screens, dialogs) | screens mirroring the real ones |
+| **5 Labs** | `assets/js/sim/labs*.js`: state-reaching steps with `target` and `auto` | completable, hinted, auto-playable practice |
+| **6 Text** | English first (`assets/locales/en/*.js`), then each language | no `⟦key⟧` |
+| **7 Extras** *(only if asked)* | Settings editor, system map, glossary, certificates; guidebook (`scaffold --deck`, then `references/guidebook-and-narration.md`) | `references/architecture.md` → *Extension points* |
+| **8 Prove** | `verify.mjs` passes; `?qa` in a visible browser reports findings 0; manual checks (*Quality gate*) | QA result in the plan's change log |
+| **9 Hand over** | Update the plan (version, change log, open items); README (*how to open / edit / share*); bump `PF.SITE.version` | zip-and-share folder; offer advanced modules |
 
-**Advanced modules** are not part of the base build. They live in `modules/<name>/` (no `SKILL.md`, so they are never listed or called as skills), install with `node <skill-dir>/scripts/add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. At Tier 9, once the base is verified and handed over, offer them in one line; **read a module's `MODULE.md` only if the user says yes**.
-
-| Module | Offer when |
-|---|---|
-| `achievements` | the site has several lessons, labs or chapters and milestones would help, or a parent system wants badges / XP / a certificate |
+**Advanced modules** live in `modules/<name>/` (no `SKILL.md`), install with `node <skill-dir>/scripts/add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. Offer them at Tier 9 once the base is verified; **read a module's `MODULE.md` only if the user says yes**. `achievements`: offer when milestones would help (several lessons, labs or chapters) or a parent system wants badges / XP / certificates.
 
 ### Intake — ask only what has no safe default
 
-Read the repo first. Then ask, in one batch, only the blockers; state every other answer as a named assumption the user can override in one line.
+Read the repo first. Ask in one batch only the blockers; state other answers as named assumptions, overridable in one line.
 
 | Decision | Default if the user does not say |
 |---|---|
-| Who is the audience and what do they already know? | Non-technical beginners; plain words, no jargon without a gloss |
-| What must they be able to DO afterwards? | (blocking — no default) |
-| Which real system is taught, and may it be observed read-only? | (blocking — no default; fall back to docs / screenshots / a recording) |
-| Languages | English only; each extra language is a full copy of every string — state the cost |
-| Delivery | Offline folder, double-click `index.html`; no server, no network |
-| Confidential content? (internal names, real screenshots) | Treat as confidential: fictional data, nothing sent to external services |
-| Teaching style | Lessons + practice labs. If the source is an existing document or talk, a **guidebook**: mentor-voiced chapters with things to try, never a slide player |
-| Narration (guidebook) | Shown beside the content on every page and doubling as subtitles; voice clips optional per line; readers can add / edit / hide lines; the author edits text, narration, subtitles and voice in `admin.html` |
-| Logo / author | None unless the user names them |
+| Audience and prior knowledge | Non-technical beginners; plain words, no jargon without a gloss |
+| What must they be able to DO afterwards? | (blocking) |
+| Which real system; may it be observed read-only? | (blocking; fall back to docs / screenshots / a recording) |
+| Languages | English only; each extra language copies every string — state the cost |
+| Delivery | Offline folder, double-click `index.html` |
+| Confidential content? | Confidential: fictional data, nothing sent to external services |
+| Teaching style | Lessons + labs; if the source is a document or talk, a **guidebook** (mentor-voiced chapters with things to try, never a slide player) |
+| Narration (guidebook) | Shown beside the content, doubling as subtitles; voice clips optional; readers can add / edit / hide lines; the author edits all in `admin.html` |
+| Logo / author | None unless named |
 
----
+## Technical rules (reasons in `references/architecture.md`)
 
-## Technical rules (the pattern; reasons in `references/architecture.md`)
-
-- **No build step, no server, no install.** Plain HTML/CSS/JavaScript. Edit a file, refresh.
-- **`file://` rules**: classic `<script>` tags only (no ES modules); text lives in `.js` locale files calling `PF.addLocale(...)`, never `.json` (`fetch` fails on `file://`); other languages load lazily by injecting a `<script>`. Assume no network.
-- **One global namespace** (`window.PF`) and a strict separation: **structure** in `content/`, **words** in `locales/`, **behaviour** in `core/` and `sim/`. No sentence a learner reads is hard-coded in code.
-- **English is the source and the fallback.** A missing key renders `⟦key⟧` so it cannot hide. Translate from English, never between two other languages.
-- **State is the truth, not clicks.** A lab step is complete when the simulated workspace *reaches* the state (`done(ws)`), so learners may explore freely. Every action step also has `target(ws)` (what to highlight *now*) and `auto(ws)` (reach the state directly) — `auto` powers "Do it for me" and the QA self-test.
-- **Progress is local** (`localStorage`), per browser. No accounts, no back end, no telemetry.
-- **Accessibility and motion**: respect `prefers-reduced-motion`; keyboard-reachable controls; language-specific line breaking (`word-break: keep-all` for Korean, `line-break: strict` for Japanese); a light and a dark theme.
-- **Third-party assets**: official screenshots and logos only with the source credited and the licence checked; stored locally, each image small (WebP). Never hot-link.
+- **No build step, server, install or network.** Plain HTML/CSS/JavaScript.
+- **`file://`**: classic `<script>` tags only (no ES modules); text in `.js` locale files calling `PF.addLocale(...)`, never `.json` (`fetch` fails); other languages load lazily by injecting a `<script>`.
+- **One namespace** (`window.PF`): **structure** in `content/`, **words** in `locales/`, **behaviour** in `core/` and `sim/`. No learner-read sentence in code.
+- **English is the source and fallback**; a missing key renders `⟦key⟧`. Translate from English, never between two other languages.
+- **State is the truth, not clicks.** A lab step is complete when the workspace *reaches* the state (`done(ws)`), so learners may explore. Every action step also has `target(ws)` (highlight *now*) and `auto(ws)` (reach the state directly; powers "Do it for me" and `?qa`).
+- **Progress is local** (`localStorage`); no accounts, back end, telemetry.
+- **Accessibility**: `prefers-reduced-motion`; keyboard-reachable controls; `word-break: keep-all` for Korean, `line-break: strict` for Japanese; light and dark themes.
+- **Third-party assets**: official screenshots and logos only with source credited and licence checked; local, small (WebP); never hot-linked.
 
 ## Quality gate — `?qa` is part of the product
 
-`index.html?qa` (or `?qa=<lang>`) renders **every page in every language** and reports missing keys, untranslated `⟦key⟧` markers, text overflow, missing images, and **plays every lab to the end** through the automatic step (so a step whose highlight does not exist on screen is caught). Findings > 0 is not done.
+`index.html?qa` (or `?qa=<lang>`) renders **every page in every language**, reports missing keys, `⟦key⟧` markers, text overflow and missing images, and **plays every lab to the end** via `auto` (catching an absent highlight). Findings > 0 is not done.
 
-- **Untranslated copies are findings.** `scaffold.mjs` starts every language as a copy of the English text, so `?qa` reports each non-English string still identical to English. Fix each by translating it. Only two kinds of string may be listed in `PF.SITE.keepEnglish` (`assets/js/content/site.js`): a **product or brand name**, and a **label of the simulated product** the learner must find on the real screen. Never list the site's own controls or titles to silence a finding. State the reason for each key in the plan's decision table.
-- A green `?qa` proves the site is *consistent*, not that it is *right*: also open it at 1366×768 and a wide size, complete two labs by hand following only the highlights, and compare each simulated screen with the real one once more.
-- `[⚠️ INFERRED]` marks a screen detail taken from documentation rather than seen on the real system; `[⚠️ VERIFY IN DOCS]` marks product behaviour that could not be confirmed. Both stay in the **plan**, never in learner text.
+- **Untranslated copies are findings.** `scaffold.mjs` starts each language as an English copy; `?qa` flags every string still identical. Translate each. Only a **product or brand name** and a **simulated-product label** the learner must find on the real screen may go in `PF.SITE.keepEnglish` (`assets/js/content/site.js`), never the site's own controls or titles; record each key's reason in the plan's decision table.
+- Green `?qa` proves *consistent*, not *right*: also open at 1366×768 and a wide size, complete two labs by hand following only the highlights, and compare each simulated screen with the real one again.
+- `[⚠️ INFERRED]` marks a screen detail taken from documentation, not seen on the real system; `[⚠️ VERIFY IN DOCS]` marks product behaviour that could not be confirmed. Both stay in the **plan**, never in learner text.
 
 ## Safe on managed machines (company laptops with EDR / antivirus)
 
-Corporate security tools treat a script that silently starts a hidden browser, kills processes, or repeats such attempts as malware behaviour; repeated headless runs have raised real "suspicious threat" alerts. Therefore:
+Security tools treat hidden browsers, killed processes and repeated attempts as malware. Rules:
 
-- **Default is safe**: `verify.mjs` without flags is a `node --check` syntax pass — no hidden windows, no background processes.
-- **Run `?qa` visibly**: give the user the URL (`file:///…/index.html?qa`) to open in their normal browser and paste the result panel back; or use a browser bridge already set up with their consent.
-- **Headless is opt-in**: `verify.mjs --run-browser` only after the user has said, in this conversation, that a headless browser is allowed on this machine. Run it **once** — never in a loop, in the background, or with a retry on timeout.
-- **Never** kill, enumerate or clean up browser or other processes (`taskkill`, `Stop-Process`, `Get-Process`, `pkill`) to "fix" a hang. If a run hangs, stop and report it; the user closes it.
-- **Never** download or install tools, change security settings, or work around a block or alert. If a command is denied or an alert appears, stop, say so plainly, and ask.
+- **Default is safe**: `verify.mjs` without flags only syntax-checks: nothing hidden is started.
+- **Run `?qa` visibly**: `verify.mjs --cdp` when a browser with a local debug port is already open; otherwise give the user the URL (`file:///…/index.html?qa`) to open and paste the result back.
+- **Headless is opt-in**: `verify.mjs --run-browser` only after the user said in this conversation that headless is allowed here. Run it **once** — never in a loop, in the background, or retried on timeout.
+- **Never** kill, enumerate or clean up processes (`taskkill`, `Stop-Process`, `Get-Process`, `pkill`) to "fix" a hang; stop and report it, the user closes it.
+- **Never** download or install tools, change security settings, or work around a block or alert. If a command is denied or an alert appears, stop, say so, and ask.
 - Temporary profiles and demo sites go under the OS temp folder, plainly named; leave no process running.
 
----
+## Plain Answer First (every reply)
+
+The reader has never seen this skill's labels. **Every chat reply opens with two parts**, in the user's language and everyday words — no bracket labels, IDs or skill names, no unexplained jargon:
+
+1. **Bottom line** — at most 3 sentences: what was done or found and whether they can move on (yes · not yet, because … · you need to choose).
+2. **Your next step** — numbered, at most 3, most important first. Each step can be done exactly as written (the command to run, the file to open, or the words to reply) and says what it unblocks. Another skill's work is offered as a request ("ask me to test it"). Mark optional steps; never pad; one line when nothing is needed.
+
+**Then stop**, unless the user needs something the opening could not carry. Only then add `Details`, in this skill's labelled format, limited to: **problems** (failed, risky, unverified, unread, or assumed for the user — never dropped; full detail only when blocking or high severity, otherwise one line each) · **material** a step or decision needs (table, code, diff) · **locations** of what was created or changed · **what the user asked to see**. Each item appears once in the whole reply: what a step already says is not repeated as a to-do, task block, table row, status line or pointer to another skill, so `[NEEDS YOU]` and `[NEXT]` (or their equivalents) hold only what the steps did not cover and are omitted when empty. Passes and unchanged or empty items stay out of chat, even where a section says "always" or "in full". Records and files keep the full format.
 
 ## Response Discipline
 
-- **Language**: follows the user's language; code, commands and file paths are never translated.
-- **Report what needs acting on.** Passing checks become a count; an unchanged file is not re-pasted; coverage is explicit (which languages, how many labs played).
-- Name things exactly — `assets/js/sim/labs.js` lab `firstItem` step `create` — never "the lab".
-- Anything only the user can do (grant access to the real system, supply credential-free screenshots, approve a translation, share the folder) goes in one `[NEEDS YOU]` list.
-- Never ask the user to install anything by hand; the scripts use only Node and an existing browser.
+- Follow the user's language; never translate code, commands or paths.
+- Coverage is explicit (which languages, how many labs played). Name things exactly (`assets/js/sim/labs.js` lab `firstItem` step `create`), never "the lab".
+- Anything only the user can do (grant real-system access, supply credential-free screenshots, approve a translation, share the folder) goes in `[NEEDS YOU]`.
+- Never ask the user to install anything; the scripts use only Node and an existing browser.
 
 ```
 ### [SITE] · <name> v<version> · <date>
@@ -165,22 +147,20 @@ Corporate security tools treat a script that silently starts a hidden browser, k
 
 ### [DONE]        ← files changed, each verified
 ### [FOUND]       ← what the real system showed that changes the plan; QA findings, in full if new
-### [NEEDS YOU]   ← access, approvals, confirmations; omit if none
+### [NEEDS YOU]   ← access, approvals, confirmations
 ### [NEXT]
 ```
 
 ### [NEXT] *(advisory only)*
-- **nova-ghost** — the real system must be opened and read in a signed-in browser
-- **nova-overseer** — the real procedure exists only as a screen recording
-- **nova-adjutant** — the plan, README or a written user guide should be recorded in `docs/`
-- **nova-immortal** — the site must be tested adversarially (broken input, huge text, every language)
-- **nova-refinery** — content or screenshots may contain sensitive data and need classification before sharing
-- **nova-sensor** — the project's state needs a fresh scan before continuing
+- **nova-ghost** — real system must be read in a signed-in browser
+- **nova-overseer** — real procedure exists only as a screen recording
+- **nova-adjutant** — plan, README or user guide should be recorded in `docs/`
+- **nova-immortal** — adversarial testing (broken input, huge text, every language)
+- **nova-refinery** — content or screenshots may hold sensitive data needing classification
+- **nova-sensor** — project state needs a fresh scan
 
 ## Constraints
 
-- **Never submit, create, approve, delete or send anything on the real system** while observing it.
-- **Never overwrite an existing site** with the starter; `scaffold.mjs` refuses a non-empty folder.
-- **Handoff Loop Safeguard**: if the same verification fails the same way twice with no new information, stop and report `[⚠️ HANDOFF LOOP DETECTED]` with the evidence.
+- **Never overwrite an existing site** with the starter (`scaffold.mjs` refuses a non-empty folder), and never submit, create, approve, delete or send anything on the real system.
+- **Handoff Loop Safeguard**: if the same verification fails the same way twice with no new information, stop and report `[⚠️ HANDOFF LOOP DETECTED]` with evidence.
 - **Dead Reckoning Protocol**: a previous version, language list or QA result is trusted only when the user confirms nothing changed; STEP 0 still runs.
-- **Markdown integrity**: every fence opened is closed, every table row complete.

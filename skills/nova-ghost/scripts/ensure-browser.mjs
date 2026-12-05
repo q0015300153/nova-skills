@@ -14,6 +14,9 @@ const PROFILE = process.env.NOVA_GHOST_PROFILE || path.join(os.homedir(), '.nova
 const base = `http://127.0.0.1:${PORT}`;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = o => console.log(JSON.stringify(o, null, 2));
+const startUrl = process.argv[2];
+// The start address goes onto the browser's command line: anything shaped like a switch could change how the browser runs (e.g. open the debug port to the network).
+if (startUrl && startUrl.startsWith('-')) { out({ status: 'error', step: 'start-url', hint: 'The start address must be a URL or a file path, not an option.' }); process.exit(1); }
 
 const probe = async () => { try { const r = await fetch(`${base}/json/version`, { signal: AbortSignal.timeout(1500) }); return r.ok ? await r.json() : null; } catch { return null; } };
 
@@ -38,7 +41,7 @@ if (!v) {
   if (!exe) { out({ status: 'error', step: 'find-browser', hint: 'No Chrome/Edge/Chromium found. Install one or set NOVA_GHOST_BROWSER to its path.' }); process.exit(1); }
   fs.mkdirSync(PROFILE, { recursive: true });
   const args = [`--remote-debugging-port=${PORT}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${PROFILE}`, '--no-first-run', '--no-default-browser-check'];
-  if (process.argv[2]) args.push(process.argv[2]);
+  if (startUrl) args.push(startUrl);
   spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
   launched = true;
   for (let i = 0; i < 30 && !v; i++) { await new Promise(r => setTimeout(r, 500)); v = await probe(); }
@@ -46,6 +49,6 @@ if (!v) {
 }
 
 // 4. report
-const tabs = (await (await fetch(`${base}/json/list`)).json()).filter(p => p.type === 'page').map(p => ({ id: p.id.slice(0, 4), title: p.title, url: p.url }));
+const tabs = (await (await fetch(`${base}/json/list`)).json()).filter(p => p.type === 'page').map(p => ({ id: p.id.slice(0, 6), title: p.title, url: p.url }));
 out({ status: launched ? 'launched' : 'ready', port: Number(PORT), browser: v.Browser, profile: PROFILE, tabs,
-  note: launched ? 'Fresh dedicated profile: the human must sign in to any sites needed (never hand over passwords/MFA).' : 'Reusing the existing debug browser.' });
+  note: launched ? 'Fresh dedicated profile: the human must sign in to any sites needed (never hand over passwords/MFA).' : 'Reusing the existing debug browser.' + (startUrl ? ' The start address was NOT opened: run cdp.mjs open <url> or navigate <url>.' : '') });

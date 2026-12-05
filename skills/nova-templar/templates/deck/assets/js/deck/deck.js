@@ -159,9 +159,9 @@
     if (L === 'widget' || L === 'table') {
       const wk = L === 'table' ? 'table' : slide.widget.kind, make = PF.deckWidgets && PF.deckWidgets[wk];
       const cfg = L === 'table' ? { ...(slide.widget || {}), rows: slide.rows, cols: slide.cols } : slide.widget;
-      const wt = tx(id, 'w') || (cfg.ref && PF.i18n.get('deck.ui.wg.' + cfg.ref)) || {};
+      const wt = tx(id, 'w') || (cfg.ref && (PF.i18n.get('deck.wg.' + cfg.ref) || PF.i18n.get('deck.ui.wg.' + cfg.ref))) || null;
       main.append(h('div', { class: 'tryit' }, h('div', { class: 'tryit-h' }, h('span', { class: 'pill' }, icon('hand'), T('interactive')), h('span', { class: 'tryit-t' }, T('tryIt'))),
-        make ? make(cfg, { w: wt, id, lang: PF.i18n.lang, T, saved: st().widgets[id], done: (v) => { st().widgets[id] = v === undefined ? true : v; save(); } }) : h('p', null, '⟦widget ' + wk + '⟧')));
+        make ? make(cfg, { w: wt || {}, id, lang: PF.i18n.lang, T, saved: st().widgets[id], done: (v) => { st().widgets[id] = v === undefined ? true : v; save(); } }) : h('p', null, '⟦widget ' + wk + '⟧'), wt || L === 'table' ? null : h('p', { class: 'wg-note' }, '⟦widget text ' + (cfg.ref || id) + '⟧')));
     }
     if (pts.length && L !== 'cover') {
       const layout = L === 'flow' ? 'flow' : L === 'stats' ? 'stats' : 'grid';

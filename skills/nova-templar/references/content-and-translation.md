@@ -48,7 +48,7 @@ Cost is linear in languages: each extra language is a full copy of every string.
 2. Translate with the terminology table in view; keys unchanged, values only.
 3. Second pass by a different reviewer (human or another model) who **back-translates** to English and compares meaning; disagreements go to the owner.
 4. Native-speaker spot-check where possible — say plainly in the plan when a language has had none.
-5. Open `index.html?qa` in a visible browser for each language (`?lang=<code>`): no missing keys, no overflow. `verify.mjs --lang` has an effect only together with `--run-browser`.
+5. Open `index.html?qa` in a visible browser for each language (`?lang=<code>`): no missing keys, no overflow. `verify.mjs --lang` has an effect only together with `--cdp` or `--run-browser`.
 
 Interpolation (`{n}`, `{done}`) and inline markdown must survive translation. Never translate a key, a variable name or a `data-t` value.
 

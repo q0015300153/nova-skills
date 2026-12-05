@@ -46,6 +46,7 @@ Tab selection: `CDP_TAB=<id prefix>` or `CDP_MATCH=<url fragment>`; without eith
 | Click a control by its label | `clicktext "Save"` · `clicktext "Save" 2` (second match) |
 | Wait for something to appear | `wait "Order saved"` · `wait css=#result 15000` |
 | Run JavaScript in the page (may `await`) | `eval "document.title"` · `evalfile query.js` |
+| Errors the page logged (script errors, failed loads) | `console` · `console all` |
 | Screenshot | `shot s.png` (an old file is removed first, so a failed capture never shows a stale picture) |
 | Type at the focus | `type "hello"` · long or special text: `typefile text.txt` |
 | Keys | `key Enter` (also Tab, Escape, Backspace, Delete, Space, Home, End, PageUp, PageDown, Arrow*) · `selectall` · `paste` |
@@ -53,6 +54,8 @@ Tab selection: `CDP_TAB=<id prefix>` or `CDP_MATCH=<url fragment>`; without eith
 | Go to a URL | `navigate https://example.com` |
 | Bring the tab to the front (only when needed) | `front` |
 | A dialog that was already open | `dialog dismiss` |
+
+Layout at another size, for one command: `CDP_VIEWPORT=390x844 … shot phone.png` (also with `eval` / `text`; the window itself is not resized).
 
 Limits: `CDP_TIMEOUT` (ms per protocol call, default 30000) · `CDP_MAX` (characters printed by `text`/`eval`, default 20000 — narrow the selector instead of raising it).
 

@@ -261,6 +261,7 @@
         }
         await new Promise((r) => setTimeout(r, 0));
         host.querySelectorAll('button, .tag, h1, h2, th, td, .fx-btn').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0) issues.push('text overflows: ' + e.textContent.slice(0, 40)); });
+        host.querySelectorAll('.tb-scroll').forEach((e) => { if (e.scrollWidth > e.clientWidth + 2) issues.push('table is ' + (e.scrollWidth - e.clientWidth) + 'px wider than the page: columns are hidden until the reader scrolls sideways'); });
         host.querySelectorAll('img').forEach((im) => { if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) issues.push('image missing: ' + im.getAttribute('src')); });
         if (host.textContent.includes('⟦')) issues.push('untranslated key marker in text');
         if (page === 'lab') PF.sim.autoplay(PF.sim.labById(arg)).forEach((p) => issues.push('autoplay: ' + p));

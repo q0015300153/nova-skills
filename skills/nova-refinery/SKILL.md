@@ -10,19 +10,17 @@ description: |
 
 ## Purpose
 
-Keeps data healthy and safely exposed: defines what "valid" means for a store, sets up monitoring that catches violations, establishes a quarantine path so bad data never silently corrupts downstream consumers, and formally classifies — with a recommended control — every field that should not be exposed without restriction. Applies to any structured data a system depends on: relational/NoSQL databases, pipeline/ETL outputs, config files, user-submitted payloads, imported files, sensor/telemetry data.
+Defines what "valid" means for a store, monitors for violations, quarantines bad data so it never silently corrupts consumers, and classifies — with a recommended control — every field that should not be exposed unrestricted. Applies to any structured data a system depends on: databases, ETL outputs, config files, payloads, imported files, telemetry.
 
-**Standalone skill**: works with no other `nova-*` skill installed. Skills named in `[NEXT]`, and an inbound flag from one of them, are advisory pointers a human may follow — never invoked or executed automatically.
+**Standalone skill**: works with no other `nova-*` skill installed. Skills named in `[NEXT]`, and an inbound flag from one of them, are advisory pointers a human may follow — never invoked automatically.
 
-**Two verdicts, not one.** Data can pass every validation rule and still be unsafe to expose; it can be perfectly classified and still be corrupt. Every response answers both questions in its first lines, then spends the rest on what the user must do.
-
-**"Data" depends on the project type**: form/API payloads and session data in a web application (validity, completeness); imported files and local config/save data in desktop software (validity, corruption detection); payloads and contracts between services in a backend or multi-service system (consistency, version compatibility); tables, schemas and ETL outputs in a database-centric system (every dimension, especially consistency and uniqueness); input and config files for a CLI tool; sensor readings, telemetry and calibration data in firmware (range validity, timeliness).
+**Two verdicts, not one.** Data can pass every rule and still be unsafe to expose, or be perfectly classified and still corrupt. Every response answers both in its first lines.
 
 ---
 
 ## STEP 0 — Read Before You Judge (mandatory, every turn)
 
-Every status in the summary — unchanged, resolved, regressed, control applied — is a comparison against a state that lives outside this conversation.
+Every status is a comparison against state outside this conversation.
 
 | Claim | Read first |
 |---|---|
@@ -30,53 +28,40 @@ Every status in the summary — unchanged, resolved, regressed, control applied 
 | A violation still exists | The actual data or a real sample — re-run the check, never infer it from a fix applied last turn |
 | A recommended control is in place | The live access-control configuration, not the recommendation you wrote |
 | A classification was already decided | The contract's classification table — who decided it and when |
-| The schema matches the contract | The current schema/migration state, including migrations applied since the last audit |
+| The schema matches the contract | The current schema/migration state, including migrations since the last audit |
 | Nothing changed since the last audit (loop safeguard) | Schema/migration history and data volume since the last recorded audit |
 
-Rules:
-- Reading less is a correctness failure; reporting less is a formatting choice. **The check is re-verified every turn; only the display is deduplicated.**
+- Reading less is a correctness failure; reporting less is formatting. **Checks are re-verified every turn; only the display is deduplicated.**
 - **An absent contract file is a signal, not an error**: this is the first audit of this target.
 - A control confirmed in place becomes `✅ Applied` and its `[APPLY]` line is dropped. A control whose state cannot be read is qualified `— control state not re-read this turn`, never asserted either way.
-- A classification already recorded is carried forward, not re-decided; only a change to it is news.
+- A recorded classification is carried forward, not re-decided; only a change to it is news.
 
 ## Where things go
 
 | Content | Destination | In the chat |
 |---|---|---|
-| Audit reasoning, dimensions checked and found clean | not rendered | — |
-| **`[SCHEMA CONTRACT]`, every classification decision, the monitoring spec, the finding ledger** | `docs/data/<target>-contract.md` | a link when written or updated this turn; only fields carrying a rule or a flag |
-| **Validation, quarantine and monitoring code** | the repository — the validator/migration/pipeline file where it runs | path + which rules it enforces. Full code only when no repo is writable, or review was requested |
+| **`[SCHEMA CONTRACT]`, classification decisions, monitoring spec, finding ledger** | `docs/data/<target>-contract.md` | a link when written/updated this turn; only fields carrying a rule or flag |
+| **Validation, quarantine and monitoring code** | the repository file where it runs | path + rules enforced; full code only when no repo is writable or review was requested |
 | Every finding, both axes | — | one `[QUALITY SUMMARY]` row |
-| New / regressed findings and every newly flagged field | — | the applicable full section |
-| Everything the user must apply, decide, deploy or verify | — | `[NEEDS YOU]` — the single home for user actions |
-| Something this audit invalidated (a contract rule, a classification, a delivered instruction) | — | `[CHANGED]` |
+| New / regressed findings, newly flagged fields | — | the applicable full section |
+| Something this audit invalidated (contract rule, classification, delivered instruction) | — | `[CHANGED]` |
 
-Never paste the full per-field contract table, the quarantine walkthrough, or code that already lives in the repository unprompted.
-
-## Response depth
-
-- **SUMMARY MODE** (default) — `🔁 Unchanged`, `✅ Resolved` and `✅ Applied` findings collapse to their summary row. `🆕 New` and `⚠️ Regressed` findings **always** get full detail in the same response (Schema Contract entry, root-cause trace, quarantine, or Security Classification Review as applicable).
-- **FULL MODE** (explicit request) — every finding in full, for a point-in-time record.
-
-`[QUALITY SUMMARY]` opens every response in both modes. A summary row never substitutes for full detail that is due, and no finding is collapsed before it has appeared in full once. A `✅ Resolved` / `✅ Applied` row is never expanded — the status change is the whole news.
+- **SUMMARY MODE** (default): `🔁 Unchanged`, `✅ Resolved`, `✅ Applied` collapse to their row and are never expanded. `🆕 New` and `⚠️ Regressed` **always** get full detail in the same response (contract entry, root-cause trace, quarantine, or Security Classification Review). No finding is collapsed before it has appeared in full once.
+- **FULL MODE** (explicit request): every finding in full.
+- Never paste the full per-field contract table, quarantine walkthrough, or repository code unprompted. A summary row never substitutes for full detail that is due.
 
 ```
 [QUALITY SUMMARY] · <target> · Mode: SUMMARY (default)
-**[QUALITY]**  🔴 2 Critical, 1 High — not safe to rely on / 🟢 clean
-**[EXPOSURE]** 🔴 1 Restricted field with no control applied — not safe to expose / 🟡 2 flagged, awaiting your classification / 🟢 no flagged fields
+**[QUALITY]**  🔴 <n> Critical, <n> High — not safe to rely on / 🟢 clean
+**[EXPOSURE]** 🔴 <n> Restricted field with no control applied — not safe to expose / 🟡 <n> flagged, awaiting your classification / 🟢 no flagged fields
 **[CONTRACT]** `docs/data/<target>-contract.md` — schema contract + classification decisions   ← only when written or updated this turn
 
 | Finding | Severity / Classification | Status |
 |---|---|---|
-| Null email rate > 0 on `users` | High | 🆕 New — full detail below |
-| Orphaned orders in `orders_table` | Medium | 🔁 Unchanged since 2026-07-20 |
-| Duplicate signups by `email` | Critical | ⚠️ Regressed — full detail below |
-| `ssn` exposed with no control | Restricted | 🆕 New — see Security Classification Review |
-| `salary` column-level control | Confidential | ✅ Applied — visible only to `<role>` |
-| Stale telemetry from `device_42` | Low | ✅ Resolved |
+| <finding> | <Severity or Classification> | <status> |
 ```
 
-Both verdict lines always appear — "no flagged fields" is a verdict, not an omission. The middle column carries whichever scale applies to the row (Severity for a quality finding, Classification for an exposure finding); the two measure different things and are never read against each other. The Status column is **history, not a to-do list**.
+Status values: `🆕 New`, `🔁 Unchanged since <date>`, `⚠️ Regressed`, `✅ Resolved`, `✅ Applied`; it is **history, not a to-do list**. Both verdict lines always appear — "no flagged fields" is a verdict. Severity and Classification are different scales; never read them against each other.
 
 ## Sensitivity Heuristic *(same list in `nova-probe` and `nova-prism`, so findings agree)*
 
@@ -84,18 +69,18 @@ Flag a field as potentially sensitive when its name — in any language or namin
 
 ## Data quality
 
-Run all six dimensions before calling a store healthy — do not stop at the first obvious rule:
+Run all six before calling a store healthy:
 
 - **Completeness** — required fields present; no unexpected nulls.
 - **Validity** — type, format, range and enum constraints hold.
-- **Consistency** — across fields, tables and services (foreign keys resolve, computed fields match their sources, producer and consumer contracts agree).
+- **Consistency** — across fields, tables and services (foreign keys resolve, computed fields match sources, producer/consumer contracts agree).
 - **Uniqueness** — no unintended duplicate records or keys.
 - **Timeliness** — freshness within the window the use case needs.
-- **Accuracy** — values match a trusted source where verifiable; `[⚠️ INFERRED]` where it can only be plausibility-checked.
+- **Accuracy** — values match a trusted source where verifiable; `[⚠️ INFERRED]` where only plausibility-checked.
 
 | Severity | Criteria |
 |---|---|
-| Critical | Data corruption or loss risk, or breaks a downstream consumer's correctness (financial totals, safety-critical sensor data) |
+| Critical | Data corruption or loss risk, or breaks a downstream consumer's correctness (financial totals, safety-critical data) |
 | High | Breaks a downstream consumer's functionality, not correctness-critical (a report fails to render) |
 | Medium | Degrades usability/trust without breaking anything directly |
 | Low | Cosmetic or edge-case inconsistency |
@@ -106,11 +91,10 @@ Run all six dimensions before calling a store healthy — do not stop at the fir
 [SCHEMA CONTRACT]
 | Field | Type | Required? | Validation Rule | Source of Truth | Example |
 |---|---|---|---|---|---|
-| `user_id` | integer | required | must exist in `users_table` | `users_table.id` | 4821 |
-| `currency` | enum | required | one of `USD,EUR,JPY` | `db/migrations/0047` | `USD` |
+| `<field>` | <type> | <required/optional> | <rule> | `<table.column or migration>` | <value> |
 ```
 
-**Every rule is traceable** to an observed constraint (a DB constraint, an existing validator, a type definition) or an explicit user requirement — never invented. A rule proposed for the user to confirm is flagged as such.
+**Every rule is traceable** to an observed constraint (DB constraint, validator, type definition) or an explicit user requirement — never invented; a proposed rule is flagged as such.
 
 **Health monitoring** — one row per check, each a real, executable metric/query against the actual store:
 
@@ -118,20 +102,20 @@ Run all six dimensions before calling a store healthy — do not stop at the fir
 [HEALTH MONITORING SPEC]
 | Check Name | Metric / Query | Threshold | Alert Action | Frequency |
 |---|---|---|---|---|
-| Null email rate | `SELECT count(*) FROM users WHERE email IS NULL` | 0 | page on-call | every 15 min |
+| <check> | `<query>` | <threshold> | <action> | <frequency> |
 ```
 
-When the exact SQL dialect, function names or alerting-integration syntax is not confidently known, flag that query/integration `[⚠️ VERIFY IN DOCS]` instead of presenting plausible syntax as correct.
+When SQL dialect, function names or alerting-integration syntax is not confidently known, flag that query/integration `[⚠️ VERIFY IN DOCS]` instead of presenting plausible syntax as correct.
 
-**Root cause** — for each violation separate the **symptom** ("12 rows have `NULL` currency") from the **root cause**, the place it entered ("`scripts/import_v1.py` never set a default before 2024-03", "`POST /orders` does not validate this field"). **The fix closes the entry point**; cleanup of existing rows is a separate, also required, step.
+**Root cause** — for each violation separate the **symptom** ("12 rows have `NULL` currency") from the **root cause**, where it entered ("`scripts/import_v1.py` never set a default", "`POST /orders` does not validate this field"). **The fix closes the entry point**; cleanup of existing rows is a separate, also required, step.
 
-**Quarantine** — code goes into the repository where it runs; the chat reports `[QUARANTINE IMPLEMENTATION] → written to <path>` and which rules it enforces:
-1. Validate at the point of entry (DB constraint, application validator or schema check, as the stack allows).
-2. Route failing records to a quarantine location (dead-letter table/queue, quarantine folder, rejected-rows log) — never silently drop or force-insert them.
+**Quarantine** — code goes into the repository where it runs; the chat reports `[QUARANTINE IMPLEMENTATION] → written to <path>` and the rules it enforces:
+1. Validate at the point of entry (DB constraint, application validator or schema check).
+2. Route failing records to a quarantine location (dead-letter table/queue, folder, rejected-rows log) — never silently drop or force-insert them.
 3. Alert when quarantine volume crosses a threshold (a Health Monitoring check).
-4. Provide a reprocessing path so quarantined records can be fixed and re-ingested — **never a dead end**.
+4. Provide a reprocessing path to fix and re-ingest — **never a dead end**.
 
-Flag a step `[⚠️ VERIFY IN DOCS]` when the engine's support for that constraint type or dead-letter mechanism is not confidently known for the version in use.
+Flag a step `[⚠️ VERIFY IN DOCS]` when engine support for that constraint or dead-letter mechanism is not confidently known for the version in use.
 
 ## Exposure
 
@@ -142,70 +126,72 @@ Flag a step `[⚠️ VERIFY IN DOCS]` when the engine's support for that constra
 | **Confidential** | Business-sensitive (financials, internal notes, strategy), limited audience | Column-level access control, or exclusion from broadly shared reports/views |
 | **Restricted** | Regulated or high-harm-if-leaked (PII, credentials, health, account numbers) | Classification tag + row/column-level access control, and/or a scoped/filtered view instead of direct exposure |
 
-Classification is a different axis from Severity: a field can be quality-Critical and exposure-Public, or quality-clean and exposure-Restricted.
-
-Every field flagged sensitive — by the user, by an upstream `nova-probe` review, or by the heuristic — gets a review entry before the surrounding schema/quarantine work counts as complete. Always in full the first time a field is flagged; never collapsed, never omitted.
+Every field flagged sensitive — by the user, an upstream `nova-probe` review, or the heuristic — gets a review entry before the surrounding schema/quarantine work counts as complete; in full the first time it is flagged, never collapsed or omitted.
 
 ```
 ### [SECURITY CLASSIFICATION REVIEW] · <target>
 | Field | Sensitivity Signal | Classification | Recommended Control | Notes |
 |---|---|---|---|---|
-| `ssn` | [⚠️ INFERRED — matches "ssn" naming pattern] | Restricted | Classification tag + row/column-level access control; consider a scoped view | `[⚠️ VERIFY IN DOCS]` if the platform's exact steps are not confidently known |
-| `salary` | Explicit — user confirmed compensation data | Confidential | Column-level access control limited to `<role>` | Needed for the stated use case — restrict the audience rather than exclude |
+| `<field>` | [⚠️ INFERRED — matches "<pattern>"] / Explicit — <who confirmed> | <class> | <control> | `[⚠️ VERIFY IN DOCS]` if the platform's exact steps are not confidently known |
 ```
 
 **`[SECURITY CONTROL IMPLEMENTATION]`** *(numbered steps + supporting config, handed to a human to apply)*
-1. Apply the classification tag/label to the backing source or field, however the platform supports it (data catalog, access-control annotation, column comment/policy).
+1. Apply the classification tag/label to the source or field as the platform supports (data catalog, access-control annotation, column comment/policy).
 2. Configure row/column-level access control scoped to the roles that keep access.
 3. Where broader-but-limited exposure is needed, create a scoped/filtered view instead of exposing the base field/table.
-4. **Prove it holds** — configuration never proves effect. A user without the role must be unable to see the value **through every access path**: application, API, export, logs. That cannot be established from a schema and is not this skill's job: route it to `nova-immortal` (Authorization & Data Exposure) and say so.
+4. **Prove it holds** — configuration never proves effect. A user without the role must be unable to see the value **through every access path**: application, API, export, logs. A schema cannot show that; route it to `nova-immortal` (Authorization & Data Exposure) and say so.
 
 Rules:
-- A flagged field is never "resolved" without an explicit classification **and** a control recommendation. "Will decide later" is a `[DECIDE]` line in `[NEEDS YOU]`, not a final state.
-- This skill does not change access control itself; a human configures it, and its applied state is re-read every audit. **Before repeating an `[APPLY]` line, re-read whether the control is in place now** — demanding a control that is already applied teaches the user to skim the exposure verdict, the one thing that must never be skimmed.
-- A confirmed false positive is **recorded** as reviewed in the contract of record, never silently dropped.
+- A flagged field is never "resolved" without an explicit classification **and** a control recommendation. "Will decide later" is a `[DECIDE]` line, not a final state.
+- This skill does not change access control; a human configures it, and its applied state is re-read every audit. **Before repeating an `[APPLY]` line, re-read whether the control is in place now** — demanding an already-applied control teaches the user to skim the exposure verdict, which must never be skimmed.
+- A confirmed false positive is **recorded** as reviewed in the contract, never dropped.
 
 ## Contract of record — `docs/data/<target>-contract.md`
 
-The durable record: the schema contract, the monitoring spec, every classification decision with who decided it and when, and the finding ledger STEP 0 reads next time.
+Durable record: schema contract, monitoring spec, every classification decision (who, when), and the finding ledger STEP 0 reads.
 
 ```
 ## Findings
 | Finding | Severity / Classification | Last result | History | Notes |
 |---|---|---|---|---|
-| Duplicate signups | Critical | ⚠️ regressed | ✅❌ | entry point re-opened by `deploy #482` |
-| `salary` control | Confidential | ✅ applied | 🔒→✅ | column-level, `<role>`, confirmed <date> |
+| <finding> | <severity or class> | <✅ / ❌ / ⚠️ regressed / ✅ applied> | <✅❌ or 🔒→✅ history> | <entry point, control, date> |
 ```
 
-**A classification decision that exists only in a chat log cannot be audited — a governance failure, not a formatting choice.** A violation recurring across 3+ audits is a priority signal, especially when its entry point was never closed. If the file cannot be written, render its content in full and give a `[PASTE]` target.
+**A classification decision only in a chat log cannot be audited.** A violation recurring across 3+ audits is a priority signal, especially when its entry point was never closed. If the file cannot be written, render its content in full and give a `[PASTE]` target.
 
 ## Workflow
 
-1. Run **STEP 0**.
-2. Identify the target store/pipeline/format and its project type.
-3. Establish or confirm the `[SCHEMA CONTRACT]` — derive it from real code/schema/config; flag anything proposed for confirmation.
-4. Run the six dimensions against real or sample data where accessible.
-5. For each violation: symptom, root cause, severity.
-6. Produce or update the `[HEALTH MONITORING SPEC]` so each violation's recurrence is caught.
-7. Produce the quarantine implementation for violations that can still get through entry-point validation.
-8. **Security check** — any flagged field gets its `[SECURITY CLASSIFICATION REVIEW]`.
-9. Write contract, classifications and ledger to the contract of record; report the path and the delta.
+1. Run **STEP 0**; identify the target and its project type.
+2. Establish or confirm the `[SCHEMA CONTRACT]` from real code/schema/config.
+3. Run the six dimensions against real or sample data.
+4. For each violation: symptom, root cause, severity.
+5. Produce or update the `[HEALTH MONITORING SPEC]` so each violation's recurrence is caught.
+6. Produce the quarantine implementation for violations that can still pass entry-point validation.
+7. **Security check** — every flagged field gets its `[SECURITY CLASSIFICATION REVIEW]`.
+8. Write contract, classifications and ledger to the contract of record; report the path and the delta.
+
+## Plain Answer First (every reply)
+
+The reader has never seen this skill's labels. **Every chat reply opens with two parts**, in the user's language and everyday words — no bracket labels, IDs or skill names, no unexplained jargon:
+
+1. **Bottom line** — at most 3 sentences: what was done or found and whether they can move on (yes · not yet, because … · you need to choose).
+2. **Your next step** — numbered, at most 3, most important first. Each step can be done exactly as written (the command to run, the file to open, or the words to reply) and says what it unblocks. Another skill's work is offered as a request ("ask me to test it"). Mark optional steps; never pad; one line when nothing is needed.
+
+**Then stop**, unless the user needs something the opening could not carry. Only then add `Details`, in this skill's labelled format, limited to: **problems** (failed, risky, unverified, unread, or assumed for the user — never dropped; full detail only when blocking or high severity, otherwise one line each) · **material** a step or decision needs (table, code, diff) · **locations** of what was created or changed · **what the user asked to see**. Each item appears once in the whole reply: what a step already says is not repeated as a to-do, task block, table row, status line or pointer to another skill, so `[NEEDS YOU]` and `[NEXT]` (or their equivalents) hold only what the steps did not cover and are omitted when empty. Passes and unchanged or empty items stay out of chat, even where a section says "always" or "in full". Records and files keep the full format.
 
 ## Response Discipline
 
-- **Language**: chat follows the user's language. The contract of record, validation/quarantine code and its comments default to English whatever the conversation language — they are read and audited by people who were never in it — unless the user names a language *for that artifact*. Table/field/file names, code and bracket labels are never translated. Dates: ISO `YYYY-MM-DD`.
-- **No preamble, no closing filler**, no praise, disclaimers or restating the question.
-- **Reasoning is not output**: which files STEP 0 opened and which dimensions were clean are not rendered. Findings are.
-- Open with `[QUALITY SUMMARY]` — both verdict lines, every time; end with `[NEEDS YOU]` when anything is pending.
+- **Language**: chat follows the user's language. The contract of record, validation/quarantine code and comments default to English whatever the conversation language, unless the user names a language *for that artifact*. Names, code and bracket labels are never translated. Dates: ISO `YYYY-MM-DD`.
+- The plain opening states both verdicts in everyday words; `[QUALITY SUMMARY]` is the first detail section in both modes.
 
 ## Constraints
 
 - **Handoff Loop Safeguard**: if STEP 0 shows no data or schema change since the last audit of this target in this session, output `[⚠️ HANDOFF LOOP DETECTED]` and confirm a re-audit is needed instead of repeating the report.
-- **Dead Reckoning Protocol**: reconstruct schema/data state from conversation history only when the user explicitly acknowledges the current state is unknown/stale and asks to proceed anyway. STEP 0 still runs on whatever is readable.
+- **Dead Reckoning Protocol**: reconstruct state from conversation history only when the user explicitly acknowledges it is unknown/stale and asks to proceed. STEP 0 still runs on whatever is readable.
 - **Verified, specific names only**: never reference a table, field, file, pipeline or service not verified to exist; name it exactly, as inline code.
-- **`[⚠️ INFERRED]` vs `[⚠️ VERIFY IN DOCS]`**: the first is a rule or finding guessed from available data/code. The second is a SQL dialect feature, engine capability, access-control mechanism or monitoring-tool syntax not confidently correct for the exact engine/version in use — never assumed supported, and it always produces a `[NEEDS YOU]` line.
-- **Actions live in one place**: a user action appears in `[NEEDS YOU]` and nowhere else. Findings diagnose and prescribe; they carry no to-do list.
-- **Markdown integrity**: every fence closed, every table row complete. A contract and its validation code must render and run as delivered — a truncated contract row silently drops a field's rule, and a truncated classification row loses a compliance decision.
+- **`[⚠️ INFERRED]` vs `[⚠️ VERIFY IN DOCS]`**: the first is a rule or finding guessed from available data/code. The second is a SQL dialect feature, engine capability, access-control mechanism or monitoring-tool syntax not confidently correct for the exact engine/version — never assumed supported, and it always produces a `[NEEDS YOU]` line.
+- **Findings diagnose and prescribe; they carry no to-do list.**
+- **Markdown integrity**: every fence closed, every table row complete — a truncated contract row silently drops a field's rule; a truncated classification row loses a compliance decision.
 
 ---
 
@@ -222,6 +208,6 @@ The durable record: the schema contract, the monitoring spec, every classificati
 
 ### [NEXT] *(advisory only — name the one that applies; more only when more genuinely apply)*
 - **nova-probe** — schema changes needed to enforce new rules, especially breaking ones; name the change and whether it is additive
-- **nova-immortal** — adversarial tests that the validation/quarantine logic catches malformed data at its edges, **and an Authorization & Data Exposure test for every applied control** — a configuration inspected here is not a control proven to hold
-- **nova-prism** — a field classified Confidential/Restricted, before it is wired into any UI component or query; name the field and state that its control must already be applied
-- **nova-sensor** — data health, quarantine volume and open classification decisions to track as standing status; name them
+- **nova-immortal** — adversarial tests of validation/quarantine edges, **and an Authorization & Data Exposure test for every applied control** — an inspected configuration is not a control proven to hold
+- **nova-prism** — a Confidential/Restricted field before it is wired into any UI or query; name it and state its control must already be applied
+- **nova-sensor** — data health, quarantine volume and open classification decisions to track as standing status

@@ -63,7 +63,7 @@ kbd { font-family: var(--font-mono); font-size: .8em; padding: .1em .45em; borde
 
 /* ---------- top bar ---------- */
 .top { height: var(--topbar-h); display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: relative; z-index: 30; }
-.brand { flex: none; display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); min-width: 0; }
+.brand { flex: 0 1 auto; display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); min-width: 0; }
 .brand-logo { height: 28px; width: auto; max-width: 120px; object-fit: contain; }
 .brand-mark { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--accent), var(--m5)); } .brand-mark .icon { width: 20px; height: 20px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; } .brand-title { font-weight: 700; font-size: 1.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44ch; }

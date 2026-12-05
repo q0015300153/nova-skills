@@ -24,6 +24,8 @@ const tpl = (...p) => resolve(here, '..', 'templates', ...p);
 const LABELS = { en: ['English', 'EN'], 'zh-Hant': ['繁體中文', '繁中'], 'zh-Hans': ['简体中文', '简中'], ja: ['日本語', 'JA'], ko: ['한국어', 'KO'], de: ['Deutsch', 'DE'], fr: ['Français', 'FR'], es: ['Español', 'ES'], pt: ['Português', 'PT'], it: ['Italiano', 'IT'], nl: ['Nederlands', 'NL'], vi: ['Tiếng Việt', 'VI'], th: ['ไทย', 'TH'], id: ['Bahasa Indonesia', 'ID'] };
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : dflt; };
 const fail = (m) => { console.error(JSON.stringify({ status: 'error', error: m })); process.exit(1); };
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const jsStr = (s) => s.replace(/[\\']/g, '\\$&');   // inside a single-quoted JS string
 const walk = (dir, out = []) => { for (const f of readdirSync(dir)) { const p = join(dir, f); statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
 
 const target = process.argv[2] && !process.argv[2].startsWith('--') ? resolve(process.argv[2]) : null;
@@ -40,54 +42,52 @@ function indexHtml(deck, title, version) {
   } : { DECK_OVERRIDES: '', DECK_CSS: '', DECK_LOCALE: '', DECK_JS: '' };
   let html = readFileSync(tpl('starter', 'index.html'), 'utf8');
   for (const [k, v] of Object.entries(tags)) html = html.replace(new RegExp('[ \\t]*<!--' + k + '-->\\r?\\n?'), v ? '  ' + v + '\n' : '');
-  return html.replaceAll('{{TITLE}}', title).replaceAll('{{VERSION}}', version);
+  return html.replaceAll('{{TITLE}}', () => esc(title)).replaceAll('{{VERSION}}', () => version);
 }
 
-/** admin.html = index.html (same site, same look) plus the editor: its stylesheet and script. Always derived from index.html's own template. */
-function adminHtml(title, version) {
-  return indexHtml(true, title, version)
-    .replace(/<meta charset="UTF-8">/, (m) => m + '\n  <meta name="robots" content="noindex">')
-    .replace(/<link rel="stylesheet" href="assets\/css\/deck\.css">/, (m) => m + '\n  <link rel="stylesheet" href="assets/css/admin.css">')
-    .replace('<body>', '<body class="admin">')
-    .replace('</body>', '  <!-- The author\'s editor: the same site as index.html with editing added. It saves an update zip to unpack over the site folder. -->\n  <script src="assets/js/admin/admin.js"></script>\n</body>');
+/** admin.html = the site's own index.html (same site, same look, same added scripts) plus the editor: its stylesheet and script. */
+function adminHtml(index) {
+  const css = '<link rel="stylesheet" href="assets/css/admin.css">', deckCss = /<link rel="stylesheet" href="assets\/css\/deck\.css">/;
+  let html = index.replace(/<meta charset="UTF-8">/i, (m) => m + '\n  <meta name="robots" content="noindex">');
+  html = deckCss.test(html) ? html.replace(deckCss, (m) => m + '\n  ' + css) : html.replace('</head>', () => '  ' + css + '\n</head>');
+  html = /<body[^>]*\sclass="/.test(html) ? html.replace(/(<body[^>]*\sclass=")/, '$1admin ') : html.replace('<body', '<body class="admin"');
+  return html.replace('</body>', () => '  <!-- The author\'s editor: the same site as index.html with editing added. It saves an update zip to unpack over the site folder. -->\n  <script src="assets/js/admin/admin.js"></script>\n</body>');
 }
 
 if (UPDATE) {
   const sitePath = join(target, 'assets', 'js', 'content', 'site.js');
   if (!existsSync(sitePath)) fail('not a nova-templar site (no assets/js/content/site.js): ' + target);
   let site = readFileSync(sitePath, 'utf8');
-  const title = /title:\s*'((?:[^'\\]|\\.)*)'/.exec(site)?.[1]?.replace(/\\'/g, "'") || 'Site', version = /version:\s*'([^']*)'/.exec(site)?.[1] || '1.0.0';
+  const title = /title:\s*'((?:[^'\\]|\\.)*)'/.exec(site)?.[1]?.replace(/\\(.)/g, '$1') || 'Site', version = /version:\s*'([^']*)'/.exec(site)?.[1] || '1.0.0';
   const deck = existsSync(join(target, 'deck', 'slides.json')) || existsSync(join(target, 'assets', 'js', 'deck', 'deck.js'));
   const copied = [];
   const stamp = new Date().toISOString().replace(/[:.]/g, '-'), backups = [];
   const rel = (p) => p.slice(target.length + 1).replaceAll('\\', '/');
+  const lf = (s) => s.replace(/\r\n/g, '\n');
+  const backup = (to) => { const b = join(target, '.templar-backup', stamp, rel(to)); mkdirSync(dirname(b), { recursive: true }); copyFileSync(to, b); backups.push(rel(to)); };
   const put = (from, to) => {
-    mkdirSync(dirname(to), { recursive: true });
-    // A site may have been customised: keep a copy of every template file whose content changes.
-    if (existsSync(to) && readFileSync(from, 'utf8') !== readFileSync(to, 'utf8')) { const b = join(target, '.templar-backup', stamp, rel(to)); mkdirSync(dirname(b), { recursive: true }); copyFileSync(to, b); backups.push(rel(to)); }
-    copyFileSync(from, to); copied.push(rel(to));
+    // A file that differs only in line endings (git on Windows) is already current. A site may have been customised: keep a copy of every file whose content changes.
+    if (existsSync(to)) { if (lf(readFileSync(from, 'utf8')) === lf(readFileSync(to, 'utf8'))) return; backup(to); }
+    mkdirSync(dirname(to), { recursive: true }); copyFileSync(from, to); copied.push(rel(to));
   };
-  const fill = (to) => { const s = readFileSync(to, 'utf8'); const f = s.replaceAll('{{TITLE}}', title.replace(/'/g, "\\'")); if (f !== s) writeFileSync(to, f); };
   // Template code that is safe to refresh. (locales and content are generated or authored: never touched.)
   for (const rel of ['assets/css/base.css', 'assets/css/sim.css', 'assets/js/core/util.js', 'assets/js/core/i18n.js', 'assets/js/core/store.js', 'assets/js/core/narr.js', 'assets/js/core/host.js', 'assets/js/core/platform.js', 'assets/js/sim/engine.js']) put(tpl('starter', rel), join(target, rel));
   if (deck) for (const rel of ['assets/css/deck.css', 'assets/js/deck/deck.js', 'assets/js/deck/widgets.js', 'assets/js/deck/io.js', 'assets/js/deck/settings.js', 'assets/css/admin.css', 'assets/js/admin/admin.js']) put(tpl('deck', rel), join(target, rel));
   // The author's editor (admin.html) and the author's saved changes (overrides.js): the editor is code and is refreshed; the changes are content and are only created when missing.
   if (deck) {
     const ov = join(target, 'assets', 'js', 'content', 'overrides.js'); if (!existsSync(ov)) put(tpl('deck', 'assets/js/content/overrides.js'), ov);
-    const ad = join(target, 'admin.html'), adSrc = adminHtml(title, version);
-    if (!existsSync(ad) || readFileSync(ad, 'utf8') !== adSrc) { if (existsSync(ad)) { const b = join(target, '.templar-backup', stamp, 'admin.html'); mkdirSync(dirname(b), { recursive: true }); copyFileSync(ad, b); backups.push('admin.html'); } writeFileSync(ad, adSrc); copied.push('admin.html'); }
   }
   const audio = join(target, 'assets', 'js', 'content', 'audio.js');
   if (!existsSync(audio)) put(tpl('starter', 'assets/js/content/audio.js'), audio);
   // index.html is never regenerated (it may be customised): only the tags the current template needs are inserted when missing.
   const idxPath = join(target, 'index.html'), manual = [];
-  if (!existsSync(idxPath)) { writeFileSync(idxPath, indexHtml(deck, title.replace(/\'/g, "'"), version)); copied.push('index.html'); }
+  if (!existsSync(idxPath)) { writeFileSync(idxPath, indexHtml(deck, title, version)); copied.push('index.html'); }
   else {
     let html = readFileSync(idxPath, 'utf8'); const before = html;
     const tag = (src) => '<script src="' + src + '"></script>';
     const ensure = (src, where, anchor) => {
       if (html.includes(src)) return;
-      const m = new RegExp('([ \t]*)<script src="' + anchor.replace(/[./]/g, '\$&') + '"></script>').exec(html);
+      const m = new RegExp('([ \t]*)<script src="' + anchor.replace(/[./]/g, '\\$&') + '"></script>').exec(html);
       if (!m) { manual.push(src + ' (add it ' + where + ' ' + anchor + ')'); return; }
       html = where === 'before' ? html.replace(m[0], m[1] + tag(src) + '\n' + m[0]) : html.replace(m[0], m[0] + '\n' + m[1] + tag(src));
     };
@@ -95,13 +95,14 @@ if (UPDATE) {
     ensure('assets/js/core/host.js', 'before', 'assets/js/core/platform.js');
     if (deck) ensure('assets/js/content/overrides.js', 'after', 'assets/js/content/site.js');
     if (deck) { ensure('assets/js/deck/io.js', 'before', 'assets/js/deck/deck.js'); ensure('assets/js/deck/settings.js', 'after', 'assets/js/deck/deck.js'); if (!html.includes('assets/css/deck.css')) html = html.replace('</head>', '  <link rel="stylesheet" href="assets/css/deck.css">\n</head>'); }
-    if (html !== before) { const b = join(target, '.templar-backup', stamp, 'index.html'); mkdirSync(dirname(b), { recursive: true }); writeFileSync(b, before); backups.push('index.html'); writeFileSync(idxPath, html); copied.push('index.html (tags added)'); }
+    if (html !== before) { backup(idxPath); writeFileSync(idxPath, html); copied.push('index.html (tags added)'); }
   }
+  if (deck) { const ad = join(target, 'admin.html'), adSrc = adminHtml(readFileSync(idxPath, 'utf8')); if (!existsSync(ad) || lf(readFileSync(ad, 'utf8')) !== lf(adSrc)) { if (existsSync(ad)) backup(ad); writeFileSync(ad, adSrc); copied.push('admin.html'); } }
   // Settings added after the site was created: keep what is there, add what is missing.
   let patched = false;
   if (!/\blogo\s*:/.test(site)) { site = site.replace(/(version:\s*'[^']*',)/, "$1\n    logo: null,   // path to a logo image, e.g. 'assets/img/brand/logo.svg'. Shown only when set.\n    author: null, // a name / team line. Shown only when set."); patched = true; }
   if (patched) writeFileSync(sitePath, site);
-  console.log(JSON.stringify({ status: 'ok', mode: 'update', target, deck, refreshed: copied.length, backedUp: backups.length ? { folder: '.templar-backup/' + stamp, files: backups } : 'nothing changed', indexNeedsManualTags: manual.length ? manual : undefined, siteJsPatched: patched, next: deck ? ['node deck-build.mjs ' + target, 'node export-narration.mjs ' + target, 'open index.html?qa'] : ['open index.html?qa'] }, null, 2));
+  console.log(JSON.stringify({ status: 'ok', mode: 'update', target, deck, refreshed: copied.length ? copied : 'already up to date', backedUp: backups.length ? { folder: '.templar-backup/' + stamp, files: backups } : undefined, indexNeedsManualTags: manual.length ? manual : undefined, siteJsPatched: patched, next: deck ? ['node deck-build.mjs ' + target, 'node export-narration.mjs ' + target, 'open index.html?qa'] : ['open index.html?qa'] }, null, 2));
   process.exit(0);
 }
 
@@ -123,7 +124,6 @@ cpSync(tpl('starter'), target, { recursive: true });
 const deck = process.argv.includes('--deck');
 if (deck) {
   cpSync(tpl('deck'), target, { recursive: true });
-  writeFileSync(join(target, 'admin.html'), adminHtml(title, version));
   // The reader's own button text, so the site renders before deck-build has run (deck-build later regenerates this file).
   const ui = JSON.parse(readFileSync(tpl('deck-ui', 'en.json'), 'utf8'));
   const body = '/* GENERATED by scripts/deck-build.mjs. Edit deck/text.en.json, not this file. */' + String.fromCharCode(10) + "PF.addLocale('en', 'deck', " + JSON.stringify({ ui: ui.ui }, null, 1) + ');' + String.fromCharCode(10);
@@ -132,13 +132,14 @@ if (deck) {
 let logoPath = null;
 if (logoSrc) { mkdirSync(join(target, 'assets', 'img', 'brand'), { recursive: true }); logoPath = 'assets/img/brand/' + basename(logoSrc); copyFileSync(resolve(logoSrc), join(target, logoPath)); }
 writeFileSync(join(target, 'index.html'), indexHtml(deck, title, version));
+if (deck) writeFileSync(join(target, 'admin.html'), adminHtml(indexHtml(deck, title, version)));
 
 const langsJson = JSON.stringify(langs.map((c) => ({ code: c, label: LABELS[c][0], short: LABELS[c][1] })));
-const fill = (s) => s.replaceAll('{{TITLE}}', title.replace(/'/g, "\\'")).replaceAll('{{ID}}', id).replaceAll('{{VERSION}}', version).replaceAll('{{LANGS_JSON}}', langsJson).replaceAll('{{DECK_NS}}', deck ? ", 'deck'" : '').replaceAll('{{LOGO_JSON}}', JSON.stringify(logoPath)).replaceAll('{{AUTHOR_JSON}}', JSON.stringify(author));
+const fill = (s) => s.replaceAll('{{TITLE}}', () => jsStr(title)).replaceAll('{{ID}}', id).replaceAll('{{VERSION}}', version).replaceAll('{{LANGS_JSON}}', langsJson).replaceAll('{{DECK_NS}}', deck ? ", 'deck'" : '').replaceAll('{{LOGO_JSON}}', JSON.stringify(logoPath)).replaceAll('{{AUTHOR_JSON}}', JSON.stringify(author));
 const touched = [];
 for (const f of walk(target)) {
-  if (!/\.(html|js|css)$/.test(f) || f.endsWith('index.html')) continue;
-  const a = readFileSync(f, 'utf8'); const b = f.endsWith('admin.html') ? a.replaceAll('{{TITLE}}', title) : fill(a);
+  if (!/\.(js|css)$/.test(f)) continue;
+  const a = readFileSync(f, 'utf8'); const b = fill(a);
   if (a !== b) { writeFileSync(f, b); touched.push(f.slice(target.length + 1)); }
 }
 

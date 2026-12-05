@@ -3,6 +3,7 @@
 // Env:   CDP_PORT (9222) · CDP_TAB=<tab id prefix> or CDP_MATCH=<url fragment> (default: first tab)
 //        CDP_TIMEOUT ms per protocol call (30000) · CDP_MAX characters printed by text/eval (20000)
 //        CDP_DIALOG=dismiss|accept: what to answer when the action opens a JavaScript dialog (default dismiss = the safe choice)
+//        CDP_VIEWPORT=<width>x<height>: lay the page out at this size for this one command (e.g. 390x844), then restore it
 import fs from 'fs';
 
 const HELP = `commands:
@@ -14,6 +15,7 @@ const HELP = `commands:
   find <text>                  visible controls whose label contains <text>
   clicktext <text> [n]         click the n-th match of find (default 1)
   wait <text | css=selector> [ms]   wait until it appears (default 10000)
+  console [all]                errors and warnings the page has logged so far (all: every message)
   eval <js> | evalfile <file>  run JavaScript in the page (may await)
   shot <file.png>              screenshot (an old file is removed first)
   click|dblclick <x> <y>       mouse click at CSS-pixel coordinates
@@ -23,7 +25,9 @@ const HELP = `commands:
   scroll <x> <y> <deltaY>      mouse wheel
   dialog [dismiss|accept]      close a dialog that was already open (one opened by a command is answered at once: see CDP_DIALOG)
   navigate <url>               load a URL in the tab
-  front                        bring the tab and window to the front (only when needed)`;
+  front                        bring the tab and window to the front (only when needed)
+env: CDP_TAB=<id prefix> | CDP_MATCH=<url part> pick the tab · CDP_VIEWPORT=390x844 lay the page out at that size for this command
+     CDP_DIALOG=accept answer a dialog the action opens · CDP_PORT · CDP_TIMEOUT · CDP_MAX`;
 
 const [, , cmd, ...args] = process.argv;
 const PORT = process.env.CDP_PORT || 9222;
@@ -48,8 +52,9 @@ if (cmd === 'tabs') {
 }
 if (cmd === 'open') {
   need(1, 'open <url>');
-  let r = await http('/json/new?' + args[0], { method: 'PUT' });
-  if (!r.ok) r = await http('/json/new?' + args[0]);
+  const u = encodeURIComponent(args[0]);                    // unencoded, a #fragment never reaches the browser
+  let r = await http('/json/new?' + u, { method: 'PUT' });
+  if (!r.ok) r = await http('/json/new?' + u);
   if (!r.ok) die('could not open a tab: HTTP ' + r.status);
   const p = await r.json(); console.log(JSON.stringify({ id: p.id.slice(0, 6), url: p.url }));
   process.exit(0);
@@ -69,7 +74,8 @@ if (cmd === 'close') {
 const sock = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((res, rej) => { sock.addEventListener('open', res, { once: true }); sock.addEventListener('error', () => rej(new Error('websocket failed')), { once: true }); }).catch((e) => die(e.message));
 let seq = 0; const pending = new Map();
-const dialogs = [];
+const dialogs = [], logs = [];
+const said = (a) => (a.value !== undefined ? (typeof a.value === 'string' ? a.value : JSON.stringify(a.value)) : a.description || a.type);
 sock.addEventListener('message', (ev) => {
   const m = JSON.parse(typeof ev.data === 'string' ? ev.data : ev.data.toString());
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
@@ -77,7 +83,9 @@ sock.addEventListener('message', (ev) => {
     const accept = m.params.type === 'alert' || process.env.CDP_DIALOG === 'accept';
     dialogs.push({ type: m.params.type, message: m.params.message, answered: accept ? 'accepted' : 'dismissed' });
     sock.send(JSON.stringify({ id: ++seq, method: 'Page.handleJavaScriptDialog', params: { accept } }));
-  }
+  } else if (m.method === 'Runtime.consoleAPICalled') logs.push({ type: m.params.type, text: m.params.args.map(said).join(' ').slice(0, 500) });
+  else if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; logs.push({ type: 'exception', text: String(d.exception?.description || d.text).split('\n').slice(0, 3).join(' | '), at: d.url ? d.url.split('/').pop() + ':' + (d.lineNumber + 1) : undefined }); }
+  else if (m.method === 'Log.entryAdded') logs.push({ type: m.params.entry.level, text: m.params.entry.text.slice(0, 300), at: m.params.entry.url || undefined });
 });
 const send = (method, params = {}, ms = TIMEOUT) => new Promise((res, rej) => {
   const i = ++seq;
@@ -92,6 +100,8 @@ const evaluate = async (expression) => {
 };
 const blocked = (await send('Page.enable', {}, 1500).then(() => false, () => true));   // stalls while a dialog from earlier is open
 if (blocked) TIMEOUT = Math.min(TIMEOUT, 5000);
+const view = /^(\d+)x(\d+)$/.exec(process.env.CDP_VIEWPORT || '');
+if (view && !blocked) { await send('Emulation.setDeviceMetricsOverride', { width: +view[1], height: +view[2], deviceScaleFactor: 1, mobile: false }); await new Promise((r) => setTimeout(r, 400)); }
 const show = (v) => console.log(clip(typeof v === 'string' ? v : JSON.stringify(v, null, 1) ?? 'undefined'));
 
 const KEYS = { Enter: [13, '\r'], Tab: [9], Escape: [27], Backspace: [8], Delete: [46], Space: [32, ' '], Home: [36], End: [35], PageUp: [33], PageDown: [34], ArrowLeft: [37], ArrowUp: [38], ArrowRight: [39], ArrowDown: [40] };
@@ -141,8 +151,13 @@ try {
     const css = args[0].startsWith('css=') ? args[0].slice(4) : null, ms = Number(args[1]) || 10000, t0 = Date.now();
     const probe = css ? `!!document.querySelector(${JSON.stringify(css)})` : `document.body.innerText.toLowerCase().includes(${JSON.stringify(args[0].toLowerCase())})`;
     let ok = false;
-    while (!(ok = await evaluate(probe)) && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 250));
+    while (!(ok = await evaluate(probe).catch(() => false)) && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 250));   // a probe fails while the page is changing: keep waiting
     console.log(JSON.stringify({ found: ok, waited_ms: Date.now() - t0 })); if (!ok) code = 1;
+  } else if (cmd === 'console') {
+    // The browser keeps what a page logged and replays it when these domains are switched on.
+    await send('Runtime.enable'); await send('Log.enable'); await new Promise((r) => setTimeout(r, 500));
+    const rows = args[0] === 'all' ? logs : logs.filter((l) => /^(error|warning|assert|exception)$/.test(l.type));
+    show(rows.length ? rows.slice(-100) : (args[0] === 'all' ? 'the page has logged nothing' : 'no errors or warnings'));
   } else if (cmd === 'shot') {
     need(1, 'shot <file.png>');
     fs.rmSync(args[0], { force: true });                    // a failed capture must not leave a stale picture behind
@@ -193,6 +208,7 @@ try {
   else if (cmd === 'front') { await send('Page.bringToFront'); console.log('brought to front'); }
   else { console.error(`unknown command "${cmd}"\n${HELP}`); code = 2; }
 } catch (e) { console.error('ERR', e.message + (blocked && cmd !== 'dialog' ? ' — a dialog was already open in this tab: run `dialog dismiss`, or let the human answer it' : '')); code = 1; }
+if (view && !blocked) await send('Emulation.clearDeviceMetricsOverride', {}, 3000).catch(() => {});
 for (const d of dialogs) console.error(`DIALOG ${d.type} "${d.message}" → ${d.answered}` + (d.answered === 'dismissed' ? ' (to accept it, the human approves and you repeat the action with CDP_DIALOG=accept)' : ''));
 sock.close();
 process.exit(code);

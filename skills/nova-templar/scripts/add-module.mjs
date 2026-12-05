@@ -13,7 +13,7 @@ const [name, siteArg] = args;
 const modDir = name && resolve(here, '..', 'modules', name, 'files');
 if (!name || !siteArg || !existsSync(modDir)) { console.error('usage: add-module.mjs <module> <site-dir> [--dry]   (modules: ' + readdirSync(resolve(here, '..', 'modules')).join(', ') + ')'); process.exit(2); }
 const site = resolve(siteArg);
-const siteJs = join(site, 'assets/js/content/site.js'), indexHtml = join(site, 'index.html');
+const siteJs = join(site, 'assets/js/content/site.js'), indexHtml = join(site, 'index.html'), adminHtml = join(site, 'admin.html');
 if (!existsSync(siteJs) || !existsSync(indexHtml)) { console.error('not a nova-templar site: ' + site); process.exit(2); }
 if (!existsSync(join(site, 'assets/js/core/host.js'))) { console.error('this site predates the module hooks: run  scaffold.mjs <dir> --update  first'); process.exit(2); }
 
@@ -56,8 +56,9 @@ if (mod.locale) for (const l of langs) {
   writeFileSync(to, '/* TODO translate: copy of the English text. Keep the keys; change only the values. */\n' + readFileSync(en, 'utf8').replace("PF.addLocale('en'", `PF.addLocale('${l}'`)); copied.push('assets/locales/' + l + '/' + mod.locale.ns + '.js');
 }
 
-// index.html
-let html = readFileSync(indexHtml, 'utf8'); const nl = html.includes('\r\n') ? '\r\n' : '\n';
+// index.html, and admin.html (the author's editor shows the same site) when the site has one
+const pages = [indexHtml, adminHtml].filter((p) => existsSync(p)).map((p) => {
+let html = readFileSync(p, 'utf8'); const nl = html.includes('\r\n') ? '\r\n' : '\n';
 const tag = (src) => `<script src="${src}"></script>`;
 const place = (src, where, anchor) => {
   if (html.includes(src)) return;
@@ -68,11 +69,12 @@ const place = (src, where, anchor) => {
 mod.css.forEach((c) => { if (!html.includes(c)) html = html.replace('</head>', () => `  <link rel="stylesheet" href="${c}">${nl}</head>`); });
 if (mod.locale) place('assets/locales/en/' + mod.locale.ns + '.js', 'after', mod.locale.after);
 mod.scripts.forEach(([s, w, a]) => place(s, w, a));
+return [p, html]; });
 // content/site.js namespace
 let sj = readFileSync(siteJs, 'utf8');
 if (mod.locale && !new RegExp("namespaces:[^\\]]*'" + mod.locale.ns + "'").test(sj)) {
   const next = sj.replace(/(namespaces:\s*\[[^\]]*?)(\s*\])/, (m0, a, b) => a + ", '" + mod.locale.ns + "'" + b);
   if (next === sj) manual.push("add '" + mod.locale.ns + "' to PF.SITE.namespaces in content/site.js"); else sj = next;
 }
-if (!dry) { writeFileSync(indexHtml, html); writeFileSync(siteJs, sj); }
-console.log(JSON.stringify({ module: name, site, dry, copied, backups, manual, next: 'Edit assets/js/content/achievements.js and the ach locale files for this course, then open index.html?qa (findings 0).' }, null, 2));
+if (!dry) { pages.forEach(([p, html]) => writeFileSync(p, html)); writeFileSync(siteJs, sj); }
+console.log(JSON.stringify({ module: name, site, dry, copied, backups, manual: [...new Set(manual)], next: 'Edit assets/js/content/achievements.js and the ach locale files for this course, then open index.html?qa (findings 0).' }, null, 2));

@@ -2,7 +2,9 @@
 .ad-mode { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: .84em; white-space: nowrap; }
 .ad-mode .icon { width: 14px; height: 14px; }
 .ad-badge { font-size: .86em; color: var(--ok); white-space: nowrap; } .ad-badge.dirty { color: var(--warn); font-weight: 700; }
-@media (max-width: 900px) { .top .ad-badge { display: none; } .top .ad-save { padding-inline: 10px; } }
+@media (max-width: 1100px) { .top .ad-mode span:not(.icon) { display: none; } .top .ad-mode { padding: 6px; } }
+@media (max-width: 900px) { .top .ad-badge, .top .ad-save span:not(.icon) { display: none; } .top .ad-save { padding-inline: 10px; } }
+@media (max-width: 560px) { .top .ad-mode, .top .search { display: none; } }
 .ad-pen { opacity: .45; flex: none; } .ad-pen:hover, .ad-pen:focus-visible { opacity: 1; }
 .pt { position: relative; } .pt > .ad-pen { position: absolute; top: 6px; right: 6px; }
 .remember b .ad-pen { margin-left: 6px; vertical-align: middle; }
@@ -26,4 +28,4 @@
 .ad-tools select { width: auto; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); font: inherit; }
 body.dragging::after { content: ''; position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 4px dashed var(--accent); pointer-events: none; }
 .top .ad-save { white-space: nowrap; flex: none; } .top .ad-badge { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
-.top .search { min-width: 150px; }
+@media (min-width: 901px) { .top .search { min-width: 150px; } }

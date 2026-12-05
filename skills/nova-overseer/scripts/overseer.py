@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-nova-overseer — token-cheap screen-recording analysis.
+nova-overseer - token-cheap screen-recording analysis.
 
 Usage:
   python overseer.py setup [--ocr]              install dependencies into a private venv
   python overseer.py probe   <video>            duration / fps / size as JSON
   python overseer.py analyze <video> [outdir] [--level quick|balanced|deep] [--force]
-                             [--step 1] [--gap 4] [--thr 30] [--ocr]
+                             [--step 1] [--gap 4] [--thr 30] [--ocr | --no-ocr]
       outdir defaults to <cwd>/docs/video-analysis/<video-name>/ (inside the project).
       balanced (default) = step 1, gap 4, thr 30, OCR on.  quick = step 2, gap 6, thr 40, no OCR.
       deep = step 0.5, gap 2, thr 20, OCR on.  An already-analyzed, unchanged video at the same
@@ -96,7 +96,8 @@ def cmd_probe(video):
         print(json.dumps({"ok": False, "error": "cannot open video"}))
         return 1
     fps = c.get(5) or 25
-    print(json.dumps({"ok": True, "duration_s": round(c.get(7) / fps, 1), "fps": round(fps, 2),
+    n = c.get(7)                                            # 0 or negative: the file carries no frame count (common for .webm)
+    print(json.dumps({"ok": True, "duration_s": round(n / fps, 1) if n > 0 else None, "fps": round(fps, 2),
                       "width": int(c.get(3)), "height": int(c.get(4))}))
     return 0
 
@@ -115,7 +116,7 @@ def cmd_analyze(video, out, step, gap, thr, do_ocr, level="custom", force=False)
             old = json.loads(meta.read_text(encoding="utf-8"))
         except ValueError:
             old = {}
-        if all(old.get(k) == fp[k] for k in fp):
+        if all(old.get(k) == fp[k] for k in fp) and (out / "index.json").exists():
             print(json.dumps({"ok": True, "status": "cached", "outdir": str(out),
                               "hint": "already analyzed, video unchanged; read index.json / transcript.md, or pass --force"}))
             return 0
@@ -125,6 +126,8 @@ def cmd_analyze(video, out, step, gap, thr, do_ocr, level="custom", force=False)
         return 1
     fps = cap.get(5) or 25
     dur = cap.get(7) / fps
+    if dur <= 0:                                            # no frame count in the file (common for .webm): read until the frames run out
+        dur = float("inf")
     SW, SH = 480, 270
     ref, last_t, items, t = None, -99.0, [], 0.0
     while t < dur:
@@ -147,6 +150,11 @@ def cmd_analyze(video, out, step, gap, thr, do_ocr, level="custom", force=False)
                 last_t, ref = t, g
         t += step
     cap.release()
+    if not items:
+        print(json.dumps({"ok": False, "error": "no frame could be read from the video (unsupported codec or damaged file)"}))
+        return 1
+    if dur == float("inf"):
+        dur = t
 
     crops, sigs, skipped = [], [], 0
     for t, fr, bb in items:
@@ -250,6 +258,8 @@ def cmd_frames(video, out, thr, maxgap):
         return 1
     fps = c.get(5) or 25
     dur = c.get(7) / fps
+    if dur <= 0:
+        dur = float("inf")
     last, lastt, i, t = None, -99.0, 0, 0.0
     while t < dur:
         c.set(1, int(t * fps))
@@ -265,7 +275,10 @@ def cmd_frames(video, out, thr, maxgap):
             i += 1
             last, lastt = g, t
         t += 1.0
-    print(json.dumps({"ok": True, "frames": i, "duration_s": round(dur)}))
+    if not i:
+        print(json.dumps({"ok": False, "error": "no frame could be read from the video (unsupported codec or damaged file)"}))
+        return 1
+    print(json.dumps({"ok": True, "frames": i, "duration_s": round(t if dur == float("inf") else dur)}))
     return 0
 
 
@@ -274,6 +287,21 @@ def main(argv):
         print(__doc__)
         return 0
     cmd, args = argv[1], argv[2:]
+    need = {"setup": 0, "probe": 1, "analyze": 1, "audio": 1, "frames": 2}.get(cmd)
+    pos, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("--step", "--gap", "--thr", "--level", "--maxgap"):
+            skip = True
+        elif not a.startswith("--"):
+            pos.append(a)
+    if need is None or len(pos) < need:                     # nothing is installed for a mistyped command
+        print(__doc__)
+        return 2
+    if need and not Path(pos[0]).is_file():
+        print(json.dumps({"ok": False, "error": "video file not found: " + pos[0]}))
+        return 1
     level = args[args.index("--level") + 1] if "--level" in args and args.index("--level") + 1 < len(args) else "balanced"
     if level not in LEVELS:
         sys.exit("[overseer] --level must be quick, balanced or deep")
@@ -283,26 +311,14 @@ def main(argv):
     if cmd == "setup":
         print(json.dumps({"ok": True, "venv": str(VENV), "ocr": "--ocr" in args}))
         return 0
-    if cmd == "probe" and args:
-        return cmd_probe(args[0])
-    pos = []
-    skip = False
-    for i, a in enumerate(args):
-        if skip:
-            skip = False
-        elif a in ("--step", "--gap", "--thr", "--level"):
-            skip = True
-        elif not a.startswith("--"):
-            pos.append(a)
-    if cmd == "audio" and pos:
+    if cmd == "probe":
+        return cmd_probe(pos[0])
+    if cmd == "audio":
         return cmd_audio(pos[0], pos[1] if len(pos) > 1 else None)
-    if cmd == "analyze" and pos:
+    if cmd == "analyze":
         return cmd_analyze(pos[0], pos[1] if len(pos) > 1 else None, opt(args, "--step", lstep), opt(args, "--gap", lgap),
                            opt(args, "--thr", lthr), ocr, level, "--force" in args)
-    if cmd == "frames" and len(args) >= 2:
-        return cmd_frames(args[0], args[1], opt(args, "--thr", 6.0), opt(args, "--maxgap", 10.0))
-    print(__doc__)
-    return 2
+    return cmd_frames(pos[0], pos[1], opt(args, "--thr", 6.0), opt(args, "--maxgap", 10.0))
 
 
 if __name__ == "__main__":

@@ -425,7 +425,7 @@
   function top() {
     document.title = PF.t('common.siteTitle') + ' · ' + A('mode');
     const b = h('span', { class: 'ad-badge' }); setTimeout(badge, 0);
-    return [h('span', { class: 'ad-mode' }, icon('edit'), A('mode')), b, h('button', { type: 'button', class: 'btn sm primary ad-save', onclick: saveZip }, icon('download'), A('save'))];
+    return [h('span', { class: 'ad-mode', title: A('mode') }, icon('edit'), h('span', null, A('mode'))), b, h('button', { type: 'button', class: 'btn sm primary ad-save', title: A('save'), 'aria-label': A('save'), onclick: saveZip }, icon('download'), h('span', null, A('save')))];
   }
   function fillReport(force) {
     if (!reportEl || (!force && !reportEl.isConnected)) return;

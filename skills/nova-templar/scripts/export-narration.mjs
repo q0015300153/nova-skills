@@ -76,7 +76,7 @@ for (const lang of langs) {
   const dir = join(outDir, lang); mkdirSync(dir, { recursive: true });
   let t = 0, measured = 0, lastGroup = null; const vtt = ['WEBVTT', ''], srt = [], md = ['# Narration script · ' + lang, '', 'Read each cue as one take. Deliver one audio file per cue, named exactly as shown.', ''], rows = ['cueId,text,file,seconds,timing'];
   cues.forEach((c, n) => {
-    const file = 'assets/audio/' + lang + '/' + c.id + '.mp3';
+    const file = 'assets/audio/' + lang + '/' + c.id + '.' + ((audioMap[lang] || {})[c.id] || 'mp3');
     const d = duration(join(site, file), c.text, lang); if (d.measured) measured++;
     c.file = file; c.seconds = +d.sec.toFixed(2); c.start = t; c.end = t + d.sec; c.timing = d.measured ? 'measured' : 'estimated';
     if (c.group !== lastGroup) { md.push('## ' + c.groupTitle + '  `' + c.group + '`', ''); if (lastGroup !== null && c.kind === 'slide') t += 0.8; c.start = t; c.end = t + d.sec; lastGroup = c.group; }
