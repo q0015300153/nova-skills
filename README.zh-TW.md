@@ -1,4 +1,4 @@
-# NOVA Skill Suite — 核心起源活力助理 (Nucleus Origination Vitality Assistant)
+# NOVA Skill Suite — 涵蓋完整軟體生命週期的專業 Skill 套件
 
 11 個專業化的 Claude Code Skill，涵蓋任何軟體專案的完整生命週期——從需求釐清、建置、程式碼審查、資料品質、測試驗證、介面設計，到日常的現況監控、臭蟲分診、跨資源清理、資料治理與文件撰寫，另外加上兩個讓 AI 處理「原本看不到的東西」的**感官**：即時瀏覽器（`nova-ghost`）與螢幕錄影（`nova-overseer`），以及一個**教學建置者**（`nova-templar`），能把任何系統或流程做成離線可用、附實作練習畫面的互動式教學或簡報網站。適用於網頁系統、GUI 軟體、伺服器、資料庫、終端機程式與嵌入式程式。每個 Skill 均為自包含設計，可獨立使用——沒有任何一個 Skill 需要另一個先被安裝。
 
@@ -47,7 +47,7 @@ npx skills remove nova-skills
 git clone https://github.com/q0015300153/nova-skills.git
 ```
 
-請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。六個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-templar` 包含 `scripts/`（建立、驗證、導覽手冊建置與模組安裝，只需 Node）、可直接執行的 `templates/`、選用的 `modules/` 與 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘五個 Skill 為單一檔案即可使用。
+請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。七個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-templar` 包含 `scripts/`（建立、驗證、導覽手冊建置與模組安裝，只需 Node）、可直接執行的 `templates/`、選用的 `modules/` 與 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe`、`nova-observer` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘四個 Skill 為單一檔案即可使用。
 
 ---
 
@@ -229,13 +229,6 @@ flowchart TD
 - **行動只出現在一個地方。** 任何只有使用者能做的事——套用、決定、部署、確認、驗證——都集中在單一的 `[NEEDS YOU]` 清單，絕不埋在發現表格或範本裡。發現負責診斷，不負責兼任待辦清單。
 - **敏感資料永不靜默曝光**：在上述四步鏈中，任何疑似敏感的欄位都需要人工明確確認，而且**在通過對抗性測試之前，不算已經證明控制有效**。
 - **Markdown 完整性是正確性的一部分。** 每個 code fence 都要閉合、每個表格列都要有完整欄數、每筆記錄都要完整。這些 Skill 寫出的檔案會被別人、被別的 session 讀取——截斷的表格會默默漏掉一個欄位的規則，截斷的 ledger 列會弄丟一筆已接受風險。
-
----
-
-## Palantir Foundry 版本
-
-如果你需要在 **Palantir Foundry / AIP** 上使用相同的 Skill 套件，
-Foundry 原生移植版本維護於 **[q0015300153/eve-skills](https://github.com/q0015300153/eve-skills)**。
 
 ---
 

@@ -2,7 +2,7 @@
 name: nova-overseer
 description: |
   nova-overseer (Neural Observation Video Assistant)
-  When to use: When a screen recording (.mp4/.mov/.webm — a demo, a how-to, a bug repro, a process walkthrough) must be understood, documented, or turned into requirements, and watching or sampling it frame by frame would burn too many tokens.
+  When to use: When a screen recording (.mp4/.mov/.webm — demo, how-to, bug repro, walkthrough) must be understood, documented or turned into requirements without sampling it frame by frame.
   What it does: The Overseer. Reduces a video to the screen regions that changed — a few contact sheets plus a de-duplicated OCR transcript — with a self-installing isolated toolchain, reports only what was observed, and never records credentials it sees.
 ---
 

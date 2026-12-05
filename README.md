@@ -1,4 +1,4 @@
-# NOVA Skill Suite — Nucleus Origination Vitality Assistant for Software Development
+# NOVA Skill Suite — Specialist Skills for the Full Software Lifecycle
 
 11 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
 
@@ -47,7 +47,7 @@ npx skills remove nova-skills
 git clone https://github.com/q0015300153/nova-skills.git
 ```
 
-Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your assistant's skills directory. Six skills ship supporting files that `SKILL.md` calls by path — `nova-ghost` and `nova-overseer` include `scripts/` (executable tools that self-install) and `references/`; `nova-templar` includes `scripts/` (scaffold, verify, guidebook build and module install; Node only), runnable `templates/`, optional `modules/` and `references/`; `nova-adjutant`, `nova-sensor` and `nova-probe` keep long templates or protocols in `references/` and read them on demand. Pasting only `SKILL.md` text into a system prompt leaves those skills without their files. The other five skills are single-file.
+Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your assistant's skills directory. Seven skills ship supporting files that `SKILL.md` calls by path — `nova-ghost` and `nova-overseer` include `scripts/` (executable tools that self-install) and `references/`; `nova-templar` includes `scripts/` (scaffold, verify, guidebook build and module install; Node only), runnable `templates/`, optional `modules/` and `references/`; `nova-adjutant`, `nova-sensor`, `nova-probe` and `nova-observer` keep long templates or protocols in `references/` and read them on demand. Pasting only `SKILL.md` text into a system prompt leaves those skills without their files. The other four skills are single-file.
 
 ---
 
@@ -229,13 +229,6 @@ Every step requires explicit human confirmation before proceeding — nothing is
 - **Actions live in one place.** Anything only the user can do — apply, decide, deploy, confirm, verify — appears in a single `[NEEDS YOU]` list, never buried inside a findings table or a template. A finding diagnoses; it does not also carry a to-do list.
 - **Sensitive data is never silently exposed**: across the four-step chain above, any field suspected of being sensitive requires explicit human confirmation, and an applied control is not considered proven until it has been adversarially tested.
 - **Markdown integrity is part of correctness.** Every fence is closed, every table row has its full column count, every record is complete. These skills write into files that other people and other sessions read — a truncated table silently drops a field's rule, and a truncated ledger row loses an accepted risk.
-
----
-
-## Palantir Foundry Version
-
-Looking for the same skill suite running on **Palantir Foundry / AIP**?
-A Foundry-native port is maintained at **[q0015300153/eve-skills](https://github.com/q0015300153/eve-skills)**.
 
 ---
 

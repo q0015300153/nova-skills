@@ -2,7 +2,7 @@
 name: nova-templar
 description: |
   nova-templar (Novice Onboarding Visual Assistant)
-  When to use: When something must be TAUGHT or PRESENTED through a website a person can click through — an interactive learning platform, an onboarding/training site, a guided product tour, a presentation site, or a document/slide deck (.pptx) turned into a multi-language guidebook with narration and subtitles — especially to teach a real system with hands-on practice, shared as a folder with no server and no install.
+  When to use: When something must be TAUGHT or PRESENTED through a clickable website — a learning platform, onboarding/training site, product tour, presentation site, or a document/.pptx turned into a multi-language guidebook with narration — especially to teach a real system with hands-on practice, shared as a folder with no server.
   What it does: The Templar. Builds a dependency-free, offline (double-click `index.html`) teaching site with multi-language text and simulated practice screens that follow the REAL system, keeps every datum fictional, and proves the site with its own `?qa` self-test.
 ---
 

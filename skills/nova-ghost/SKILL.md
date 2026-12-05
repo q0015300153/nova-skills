@@ -2,7 +2,7 @@
 name: nova-ghost
 description: |
   nova-ghost (Nimble Operative Vision Assistant)
-  When to use: When a task needs a real, already-logged-in browser to be read or driven — reading a web page or web-app state, filling forms, clicking through a UI, taking screenshots, or developing/testing inside a browser-based tool that has no usable API.
+  When to use: When a task needs a real, already-logged-in browser read or driven — reading page or web-app state, filling forms, clicking through a UI, screenshots, or developing/testing in a browser-based tool with no usable API.
   What it does: The Ghost. Bridges to a local Chromium browser over the Chrome DevTools Protocol and works in a strict see → act → verify loop, never touching credentials or tokens and stopping for the human at login, MFA and irreversible steps.
 ---
 
