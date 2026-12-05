@@ -47,7 +47,7 @@ npx skills remove nova-skills
 git clone https://github.com/q0015300153/nova-skills.git
 ```
 
-請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。六個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-templar` 包含 `scripts/`（建立與驗證，只需 Node）、可直接執行的 `templates/starter/` 範本網站與 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘五個 Skill 為單一檔案即可使用。
+請把整個 `skills/<skill-name>/` 資料夾（不只是 `SKILL.md`）複製到你的助理的 skills 目錄。六個 Skill 附有支援檔案：`nova-ghost` 與 `nova-overseer` 包含 `scripts/`（可自行安裝的工具）和 `references/`；`nova-templar` 包含 `scripts/`（建立、驗證、導覽手冊建置與模組安裝，只需 Node）、可直接執行的 `templates/`、選用的 `modules/` 與 `references/`；`nova-adjutant`、`nova-sensor`、`nova-probe` 則在 `references/` 存放較長的範本或協定，按需讀取。只貼 `SKILL.md` 文字會導致這些 Skill 缺少所需檔案。其餘五個 Skill 為單一檔案即可使用。
 
 ---
 
@@ -63,9 +63,9 @@ git clone https://github.com/q0015300153/nova-skills.git
 | `nova-prism` | Nuance Overlay Visualization Assistant | 照明者：設計零死角的使用者介面，強制執行三層 QA（功能完整性、程式碼正確性、體驗完整性），確保交付時沒有已知的臭蟲。no-code/low-code 建構工具的 **完整手動設定指南**會寫入 `docs/ui/<surface>-config.md`，每次更新都在檔案裡整份重寫，對話只回報**改了哪幾個欄位**，絕不重貼。在任何欄位曝光到介面前執行 **敏感欄位檢查**，並明講：檢查顯示邏輯永遠證明不了控制真的有效。 |
 | `nova-immortal` | Node Ordeal Validation Assistant | 不朽者：設計並實際執行**八大類**極端測試案例，其中包含 **Authorization & Data Exposure**——用一個**應該被拒絕**的角色去索取受保護資料，並斷言該值**不存在於回應中**，而不只是在畫面上看不到，且必須走遍所有存取路徑（UI、API、匯出、日誌）。可自動化的案例會被提交為真正的測試檔，讓門檻可以重跑；門檻的當前狀態與每一筆已接受風險寫在 `docs/testing/GATE.md`。當回歸測試證實先前回報的臭蟲確實已修復時，正式記錄為 **`[FIX VALIDATED]`** 並交棒建檔。 |
 | `nova-adjutant` | Narrative Orientation Vault Assistant | 翻譯官：解讀混亂、難以理解的程式碼，轉譯為任何人都能讀懂的清晰文件、注釋與新人導覽指南——**寫進 repository，而不是貼在對話裡**。在宣稱文件過期之前，會同時重讀既有文件與它所描述的程式碼，讓過期的文件被明確標記而不是被默默覆蓋。新增 **事故記錄（Incident Record）**，把每次臭蟲修復的症狀、根因、修復方式、回歸測試與復發風險保存在 `INCIDENTS.md`，並在建檔前先確認這是不是某個已知根因的再次發作。 |
-| `nova-ghost` | Nimble Operative Vision Assistant | 幽靈特務：透過本機 Chrome DevTools Protocol 橋接，讓 AI 操作使用者已登入的 Chromium 瀏覽器，不需要 Selenium 或 Playwright。動手前先檢查橋接與目前登入的帳號，嚴格執行**看 → 做 → 驗**迴圈，優先用 DOM 操作而非座標，遇到登入、MFA 與任何不可逆步驟就把控制權交還給人，且絕不讀取 cookie 或權杖。內附 `scripts/ensure-browser.mjs`（自動偵測或啟動專用除錯瀏覽器）與 `scripts/cdp.mjs` 與安裝／疑難排解參考文件；適用於自動化、網頁介面開發與瀏覽器端測試。 |
+| `nova-ghost` | Nimble Operative Vision Assistant | 幽靈特務：透過本機 Chrome DevTools Protocol 橋接，讓 AI 操作使用者已登入的 Chromium 瀏覽器，不需要 Selenium 或 Playwright。動手前先檢查橋接與目前登入的帳號，嚴格執行**看 → 做 → 驗**迴圈，優先用 DOM 操作而非座標，遇到登入、MFA 與任何不可逆步驟就把控制權交還給人，且絕不讀取 cookie 或權杖。先把頁面讀成文字、用標籤文字點擊控制項，不得已才用截圖與座標；遇到 JavaScript 對話框預設選安全的「取消」，除非另有指示。內附 `scripts/ensure-browser.mjs`（自動偵測或啟動專用除錯瀏覽器）、`scripts/cdp.mjs`（`tabs`、`text`、`find`、`clicktext`、`wait`、`eval`、`shot`、按鍵、對話框；Node 22 以上不需額外套件）與指令／疑難排解參考文件；適用於自動化、網頁介面開發與瀏覽器端測試。 |
 | `nova-overseer` | Neural Observation Video Assistant | 監察官：讓 AI 以極少的 token 看懂**螢幕錄影**（示範、教學、錯誤重現、作業流程）。不逐秒抽整張畫面，而是只保留每個時刻**畫面上有變動的區域**、剔除近乎相同的裁切，拼成少數幾張總覽圖，並可選擇產出**去除重複文字的 OCR 逐字稿**——五分鐘的錄影只剩幾張圖與一份短文字。首次使用時自動安裝獨立工具鏈（`~/.nova-overseer` 私有 venv，不需管理員權限、不動全域環境）。先讀逐字稿再決定要不要開圖，每個結論都標註時間點，僅憑 OCR 的數字標 `[⚠️ OCR ONLY]`，且絕不抄錄畫面上出現的密碼、驗證碼或個人地址。內附 `scripts/overseer.py`、冒煙測試產生器與調參參考文件。 |
-| `nova-templar` | Novice Onboarding Visual Assistant | 聖堂武士：為任何系統、工具或流程建置**互動式教學或簡報網站**——整個資料夾分享給對方，雙擊 `index.html` 就能用（不需伺服器、不需安裝、不需網路）。每堂課都搭配**模仿實際系統的手把手實作畫面**：側邊引導欄會標出下一步該點哪裡、可示範怎麼做、也可以代為完成這一步；步驟的完成條件是模擬畫面**達到所需狀態**，所以學員可以自由探索，不必照單一路徑點。版面與流程**照實際系統**製作（只用唯讀方式開啟、絕不送出任何東西），名稱、數字與日期則一律虛構；學員看到的文字維持口語、友善，不出現「待確認」這類內部工作流程的字眼。支援多語言並以英文作後援（缺漏的文字會顯示成 `⟦key⟧`，不會默默漏掉）。內附可直接執行的 `templates/starter/` 範本網站、`scripts/scaffold.mjs`（建立網站）與 `scripts/verify.mjs`（語法檢查，加上預設只做語法檢查；網站內建的 `?qa` 自我檢查——缺漏文字、版面溢出，以及**把每個實作從頭玩到尾**——請在一般瀏覽器視窗開啟，只有使用者明確同意才用 `--run-browser` 啟動無頭瀏覽器）。**在公司管理的電腦上會避開資安警報**：不偷偷啟動隱藏瀏覽器、不結束或列舉程序、不重試迴圈。計畫與決策記錄**寫入 `docs/learning/<site>-plan.md`**。不限領域：同一套做法可用來教 ERP、雲端主控台、公司流程或產品導覽。 |
+| `nova-templar` | Novice Onboarding Visual Assistant | 聖堂武士：為任何系統、工具或流程建置**互動式教學或簡報網站**——整個資料夾分享給對方，雙擊 `index.html` 就能用（不需伺服器、不需安裝、不需網路）。每堂課都搭配**模仿實際系統的手把手實作畫面**：側邊引導欄會標出下一步該點哪裡、可示範怎麼做、也可以代為完成這一步；步驟的完成條件是模擬畫面**達到所需狀態**，所以學員可以自由探索，不必照單一路徑點。版面與流程**照實際系統**製作（只用唯讀方式開啟、絕不送出任何東西），名稱、數字與日期則一律虛構；學員看到的文字維持口語、友善，不出現「待確認」這類內部工作流程的字眼。支援多語言並以英文作後援（缺漏的文字會顯示成 `⟦key⟧`，不會默默漏掉）。**導覽手冊模式**可把既有文件或 `.pptx` 轉成百科式的多語言導覽（不是投影片播放器）：旁白顯示在內容旁並兼作字幕，每一行可選配語音，另附作者編輯頁（`admin.html`：同一個網站，加上就地編輯與拖放上傳字幕／語音）。另有文件化的**宿主介面**（`PF.host`、postMessage）讓上層系統讀取進度，以及在基本網站交付後才提供的選用**模組**（成就）。內附可直接執行的 `templates/`、`scripts/scaffold.mjs`（建立或更新網站）、導覽手冊腳本（`deck-import`、`deck-build`、`export-narration`）與 `scripts/verify.mjs`（預設只做語法檢查；網站內建的 `?qa` 自我檢查——缺漏文字、版面溢出，以及**把每個實作從頭玩到尾**——請在一般瀏覽器視窗開啟，只有使用者明確同意才用 `--run-browser` 啟動無頭瀏覽器）。**在公司管理的電腦上會避開資安警報**：不偷偷啟動隱藏瀏覽器、不結束或列舉程序、不重試迴圈。計畫與決策記錄**寫入 `docs/learning/<site>-plan.md`**。不限領域：同一套做法可用來教 ERP、雲端主控台、公司流程或產品導覽。 |
 
 ---
 
@@ -83,7 +83,7 @@ git clone https://github.com/q0015300153/nova-skills.git
 | `nova-prism` | `docs/ui/<surface>-config.md` · `docs/ui/<surface>-qa.md`——以及元件／樣式／測試原始碼 |
 | `nova-observer` | 不直接寫入——它的 `[LOCKED DECISIONS]` 交由 `nova-adjutant` 記錄為 ADR |
 | `nova-ghost` | 不寫入——它負責操作瀏覽器；需要留下的紀錄交由 `nova-adjutant` |
-| `nova-overseer` | 不寫入儲存庫——分析輸出放在暫存資料夾（可能含客戶資料）；它還原出的作業流程交由 `nova-adjutant` 建檔 |
+| `nova-overseer` | `docs/video-analysis/<video-name>/`——總覽圖、裁切圖、逐字稿與它自己的摘要，留作後續分析，但除非使用者要求否則不提交（錄影可能含客戶資料；Skill 會檢查該資料夾是否已被 git 忽略）。它還原出的作業流程交由 `nova-adjutant` 建檔 |
 | `nova-templar` | `docs/learning/<site>-plan.md`——以及網站本身（`index.html`、`assets/`） |
 | `nova-sensor` | 不寫入，唯讀——它彙整上述所有檔案 |
 
@@ -136,7 +136,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     V["影片"] --> S0["STEP 0：setup（自動建 venv）+ probe"]
-    S0 --> A["analyze --ocr"]
+    S0 --> A["analyze（balanced：含 OCR）"]
     A --> X["取樣畫面，與上一張保留的畫面比對差異"]
     X --> Y["裁切變動區域、剔除近似重複"]
     Y --> Z1["c00.jpg … 總覽圖"]
@@ -148,7 +148,7 @@ flowchart TD
     Z1 --> P
 ```
 
-典型用法：`python skills/nova-overseer/scripts/overseer.py analyze demo.mp4 out --ocr`，接著讀 `out/transcript.md`，再只開 `out/index.json` 列出、且文字無法說明的總覽圖。
+典型用法：`python skills/nova-overseer/scripts/overseer.py analyze demo.mp4`，接著讀 `docs/video-analysis/demo/transcript.md`，再只開 `index.json` 列出、且文字無法說明的總覽圖。`--level quick|balanced|deep` 用來在成本與細節之間取捨；影片沒變就不會重複分析。
 
 ---
 
@@ -222,7 +222,7 @@ flowchart TD
 - **資源永遠以具體識別碼呈現**：檔案路徑、commit hash、ticket ID、資料表名、服務名稱等一律用 inline code 標註，絕不使用模糊代稱（No Generic Placeholder Names）。
 - **狀態是讀出來的，不是記住的。** 每個 Skill 在產出任何內容前都會執行強制的 **STEP 0**，重新確認它即將宣稱的狀態——分支與 PR 狀態、CI 結果、migration 是否已套用、建議的控制是否真的生效、上一次稽核記錄了什麼。你在對話前半段做出來的東西，不能當成現在仍然為真的證據；人們會在會話之外合併、部署、刪除。**少報是排版選擇，少掃是正確性缺陷。**
 - **任何需要活過這場對話的東西，都寫進檔案。** 藍圖、schema 契約、分類決定、部署門檻、已接受風險、事故記錄、發現歷史，全都有對應的 repository 路徑。印在對話紀錄裡的 ledger，下一個 session 讀不到；沒有落地的「已鎖定」決定，會被默默重新假設。若某個 ledger 的內容其他區塊已經涵蓋，就直接刪除而不是重複一份。
-- **Skill 不會自動呼叫另一個 Skill**：`[WORKFLOW HANDOFF]` 僅為建議指示，需由人工決定是否切換。每個指標都必須自帶接手方需要的數字、成因或具體缺口，不能只寫「需要測試」。
+- **Skill 不會自動呼叫另一個 Skill**：`[NEXT]` 僅為建議指示，需由人工決定是否切換。每個指標都必須自帶接手方需要的數字、成因或具體缺口，不能只寫「需要測試」。
 - **每個推算（Dead Reckoning）都需明確用戶確認**，且所有假設值均會標記旗標，絕不靜默假設專案現況未變。STEP 0 仍會針對讀得到的部分執行。
 - **`[⚠️ INFERRED]` 與 `[⚠️ VERIFY IN DOCS]` 明確區分**：前者代表基於現有專案資訊的合理推測；後者代表需要查閱官方文件才能確認的框架/工具/平台實際行為，兩者絕不混用或互相取代。
 - **只回報需要行動的內容。** 通過的檢查壓成計數、未變動的發現壓成一行、未改動的交付物不會為了說明「改了一個欄位」而整份重貼。但**簡短不得藏缺口**：覆蓋範圍一定明講，而新增、嚴重或回歸的項目無論在哪種模式都強制完整展開——`nova-refinery`、`nova-raven`、`nova-prism` 把這件事形式化為 SUMMARY／FULL 兩種模式。

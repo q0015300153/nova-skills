@@ -245,6 +245,9 @@ def cmd_frames(video, out, thr, maxgap):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     c = cv2.VideoCapture(video)
+    if not c.isOpened():
+        print(json.dumps({"ok": False, "error": "cannot open video"}))
+        return 1
     fps = c.get(5) or 25
     dur = c.get(7) / fps
     last, lastt, i, t = None, -99.0, 0, 0.0

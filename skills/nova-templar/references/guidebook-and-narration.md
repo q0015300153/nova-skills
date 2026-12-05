@@ -41,7 +41,7 @@ Same shell as every nova-templar site, in the style of a documentation portal: t
 - **Readers can edit the narration** (kept in their browser only): add a line, edit any line ("Edited by you", with restore), delete any line ("Show n hidden" brings them back). These are the reader's own layer; the site's text is changed only through `admin.html`.
 - **Voice is optional per line.** A clip is `assets/audio/<lang>/<cueId>.mp3|m4a|ogg|wav`, or imported by the reader in Settings (kept in the browser, IndexedDB). Listen buttons, "Listen to this chapter", "Read aloud as I scroll", and the top-bar voice / subtitle switches appear **only for a language that has at least one clip**. With no clips the site is simply a well-written guide. `deck-build` writes `content/audio.js` (a page on disk cannot list a folder), so **run it after adding clips**.
 - Browsers block audio before the first click; a "click to hear" button appears when that happens.
-- Cue ids: `<sectionId>-c<n>` (written), `<sectionId>-u<n>` (added by a reader; never renumbered, because audio files are named after them), `lab-<labId>-<stepId>`.
+- Cue ids: `<sectionId>-c<n>` (built), `<sectionId>-a<n>` (added by the author in `admin.html`), `<sectionId>-u<n>` (added by a reader), `lab-<labId>-<stepId>`. An id is never renumbered, because audio files are named after it.
 
 ## Settings: import / export
 
@@ -88,7 +88,7 @@ New clips: put them in `assets/audio/<lang>/<cueId>.<ext>`, then run step 2 (or 
 
 ## Dubbing hand-off (`export-narration.mjs`)
 
-Writes `narration/<lang>/{script.md, subtitles.vtt, subtitles.srt, cues.csv}`, `narration/dubbing-manifest.json` and `README.txt`. Give the folder to a person or another AI; they deliver one clip per cue named as in `cues.csv`; the maintainer drops the clips into `assets/audio/<lang>/` and runs `deck-build` (or readers import them in Settings). If clips exist, durations are measured with `ffprobe`; otherwise estimated. Re-run after any text change; a changed line needs a re-recorded clip.
+Writes `narration/<lang>/{script.md, subtitles.vtt, subtitles.srt, cues.csv}`, `narration/dubbing-manifest.json` and `README.txt`. Give the folder to a person or another AI; they deliver one clip per cue named as in `cues.csv`; the author drops the clips onto `admin.html` and unpacks the update zip, or the maintainer copies them into `assets/audio/<lang>/` and runs `deck-build` (readers can also import clips for themselves in Settings). If clips exist, durations are measured with `ffprobe`; otherwise estimated. Re-run after any text change; a changed line needs a re-recorded clip.
 
 ## Languages
 

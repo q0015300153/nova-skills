@@ -1,6 +1,6 @@
 // Usage: node ensure-browser.mjs [startUrl]
 // Detects a CDP-enabled browser on 127.0.0.1:$CDP_PORT (default 9222).
-// If none, launches a dedicated-profile Chromium browser and waits for it. Also ensures `ws` is installed.
+// If none, launches a dedicated-profile Chromium browser and waits for it. On Node < 22 (no built-in WebSocket) it also installs `ws`.
 // Env: CDP_PORT, NOVA_GHOST_PROFILE (profile dir), NOVA_GHOST_BROWSER (browser executable path)
 import fs from 'fs';
 import os from 'os';
@@ -17,8 +17,8 @@ const out = o => console.log(JSON.stringify(o, null, 2));
 
 const probe = async () => { try { const r = await fetch(`${base}/json/version`, { signal: AbortSignal.timeout(1500) }); return r.ok ? await r.json() : null; } catch { return null; } };
 
-// 1. ws dependency (needed by cdp.mjs)
-try { createRequire(path.join(here, 'x.js')).resolve('ws'); }
+// 1. ws dependency: cdp.mjs uses the built-in WebSocket of Node 22+, and the ws package on older Node
+if (!globalThis.WebSocket) try { createRequire(path.join(here, 'x.js')).resolve('ws'); }
 catch { try { execSync('npm install ws --no-save --no-audit --no-fund', { cwd: here, stdio: 'ignore' }); } catch { out({ status: 'error', step: 'install-ws', hint: `run: cd "${here}" && npm install ws` }); process.exit(1); } }
 
 // 2. already running?

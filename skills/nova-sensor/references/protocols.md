@@ -1,6 +1,6 @@
 # nova-sensor — inventory, cleanup and triage protocols
 
-STEP 0 (in `SKILL.md`) still runs first in every mode. Output-section selection rules are in `SKILL.md` → Output Selection.
+STEP 0 (in `SKILL.md`) still runs first in every mode. Which output section each mode adds is in `SKILL.md` → Response modes.
 
 ## Resource Inventory Protocol
 
