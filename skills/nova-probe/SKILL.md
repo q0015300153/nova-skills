@@ -157,6 +157,7 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 - **nova-observer** — an open architecture decision this build needs; name it, lock it first
 - **nova-refinery** — validation rules for new data stores; the mandatory Security Classification Review for every field marked "Include, pending confirmation" (name them)
 - **nova-immortal** — adversarial testing before deployment; the **mandatory** regression test of the exact original symptom when this build has a `[BUILD ORIGIN]`; an Authorization & Data Exposure test for any field shipped with an access control (its configuration never proves its effect)
+- **nova-arbiter** — the build should get an independent sub-agent verdict before a person reviews it; name the acceptance criteria
 - **nova-prism** — Tier 8 surface needs interface states, accessibility, UI QA; name it
 - **nova-raven** — the build extends existing code; performance/anti-pattern pass once the logic exists; name the component
 - **nova-adjutant** — onboarding docs; the ADR for any decision this build settled; the eventual `[INCIDENT RECORD]` once `nova-immortal` confirms the fix of a `[BUILD ORIGIN]`-tracked rebuild
