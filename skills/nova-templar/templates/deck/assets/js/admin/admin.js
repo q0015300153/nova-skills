@@ -369,12 +369,15 @@
   /** Download one subtitle file per narrated line, for every language, as one zip: <lang>/<line id>.<ext>.
    *  The base name is the line id, the same as the voice clip's (assets/audio/<lang>/<line id>.mp3), so the pair matches by name.
    *  slideId limits it to one section; noVoice keeps only the lines that still have no voice clip. */
-  function downloadSubs(fmt, slideId, noVoice) {
+  async function downloadSubs(fmt, slideId, noVoice) {
     const enc = new TextEncoder(), files = [];
-    PF.LANGS.map((x) => x.code).forEach((l) => PF.deck.cuesFor(l, true).forEach((c) => {
-      if (!c.text || (slideId && c.slide !== slideId) || (noVoice && PF.audio.has(c.id, l))) return;
-      files.push({ name: l + '/' + c.id + '.' + FMT[fmt].ext, data: enc.encode(PF.io.subtitles([c], fmt, l)) });
-    }));
+    for (const l of PF.LANGS.map((x) => x.code)) {
+      await PF.i18n.load(l);   // other languages load on demand; without this their text falls back to English
+      PF.deck.cuesFor(l, true).forEach((c) => {
+        if (!c.text || (slideId && c.slide !== slideId) || (noVoice && PF.audio.has(c.id, l))) return;
+        files.push({ name: l + '/' + c.id + '.' + FMT[fmt].ext, data: enc.encode(PF.io.subtitles([c], fmt, l)) });
+      });
+    }
     if (!files.length) { PF.io.toast(A('nothing')); return 0; }
     PF.io.download('subtitles-' + fmt + '-' + new Date().toISOString().slice(0, 10) + '.zip', PF.io.zip(files), 'application/zip');
     PF.io.toast(files.length + ' ✓');
