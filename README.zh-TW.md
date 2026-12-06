@@ -1,6 +1,6 @@
 # NOVA Skill Suite — 涵蓋完整軟體生命週期的專業 Skill 套件
 
-12 個專業化的 Claude Code Skill，涵蓋任何軟體專案的完整生命週期——從需求釐清、建置、程式碼審查、資料品質、測試驗證、介面設計，到日常的現況監控、臭蟲分診、跨資源清理、資料治理與文件撰寫，另外加上兩個讓 AI 處理「原本看不到的東西」的**感官**：即時瀏覽器（`nova-ghost`）與螢幕錄影（`nova-overseer`），以及一個**教學建置者**（`nova-templar`），能把任何系統或流程做成離線可用、附實作練習畫面的互動式教學或簡報網站。適用於網頁系統、GUI 軟體、伺服器、資料庫、終端機程式與嵌入式程式。每個 Skill 均為自包含設計，可獨立使用——沒有任何一個 Skill 需要另一個先被安裝。
+12 個專業化的 Agent Skill，涵蓋任何軟體專案的完整生命週期——從需求釐清、建置、程式碼審查、資料品質、測試驗證、介面設計，到日常的現況監控、臭蟲分診、跨資源清理、資料治理與文件撰寫，另外加上兩個讓 AI 處理「原本看不到的東西」的**感官**：即時瀏覽器（`nova-ghost`）與螢幕錄影（`nova-overseer`），以及一個**教學建置者**（`nova-templar`），能把任何系統或流程做成離線可用、附實作練習畫面的互動式教學或簡報網站。適用於網頁系統、GUI 軟體、伺服器、資料庫、終端機程式與嵌入式程式。每個 Skill 均為自包含設計，可獨立使用——沒有任何一個 Skill 需要另一個先被安裝。
 
 [English](./README.md) | **繁體中文**
 
@@ -8,7 +8,7 @@
 
 ## 使用前提
 
-- 已安裝 [Claude Code](https://claude.ai/code) CLI
+- 支援 Skills 的 AI coding agent（例如 [Claude Code](https://claude.ai/code)）與 Node.js（用於 `npx`）
 - *僅兩個附工具的 Skill 需要*（首次使用時自動安裝，不動全域環境）：`nova-ghost` 需 **Node.js 18+**；`nova-overseer` 需 **Python 3.9+**
 - 具備目標專案的存取權限（原始碼、資料庫、部署環境等，依任務而定）
 - 對軟體工程基本概念有基礎認識即可，**不需要任何特定平台或框架的專屬知識**——適用於任何技術棧
@@ -20,10 +20,10 @@
 **安裝或更新——一行指令，不會問任何問題**（隨時再執行一次即可更新到最新版）：
 
 ```bash
-npx skills add github:q0015300153/nova-skills -g -a claude-code -s '*' -y
+npx skills add github:q0015300153/nova-skills -g -s '*' -y
 ```
 
-為 Claude Code 安裝全部 Skill（`-g` 使用者層級、`-y` 免確認）。
+為本機偵測到的 AI agent（Claude Code、Codex、Cursor 等）安裝全部 Skill（`-g` 使用者層級、`-y` 免確認）。
 
 **分步操作**:
 

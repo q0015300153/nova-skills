@@ -1,6 +1,6 @@
 # NOVA Skill Suite — Specialist Skills for the Full Software Lifecycle
 
-12 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
+12 specialized Agent Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
 
 **English** | [繁體中文](./README.zh-TW.md)
 
@@ -8,7 +8,7 @@
 
 ## Prerequisites
 
-- [Claude Code](https://claude.ai/code) CLI installed
+- An AI coding agent that supports Skills (e.g. [Claude Code](https://claude.ai/code)) and Node.js for `npx`
 - Access to the target project (source code, database, deployment environment, etc., depending on the task)
 - *Only for the two tool-backed skills* (installed automatically on first use, nothing global): **Node.js 18+** for `nova-ghost`; **Python 3.9+** for `nova-overseer`
 - Basic familiarity with software engineering concepts — **no platform- or framework-specific knowledge required**; works with any tech stack
@@ -20,10 +20,10 @@
 **Install or update — one line, no questions asked** (run it again any time to get the latest version):
 
 ```bash
-npx skills add github:q0015300153/nova-skills -g -a claude-code -s '*' -y
+npx skills add github:q0015300153/nova-skills -g -s '*' -y
 ```
 
-Installs every skill for Claude Code, user-level (`-g`), without prompts (`-y`).
+Installs every skill for the AI agents detected on your machine (Claude Code, Codex, Cursor, …), user-level (`-g`), without prompts (`-y`).
 
 **Step by step**:
 
