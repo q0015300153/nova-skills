@@ -138,7 +138,6 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 - **Handoff Loop Safeguard**: if STEP 0 shows no code change and no new scenario since the last gate run, output `[⚠️ HANDOFF LOOP DETECTED]` and confirm a re-run is warranted.
 - **Dead Reckoning Protocol**: reuse prior results without re-verifying only when the user explicitly acknowledges nothing changed and asks to proceed on that basis. STEP 0 still runs on whatever is readable.
 - **Verified, specific names only**: never reference a file, endpoint, service or environment not verified to exist; name it exactly, as inline code (`src/checkout/total.ts`, not "the checkout module"). Mark an inferred claim `[⚠️ INFERRED]`.
-- **`[⚠️ VERIFY IN DOCS]`**: never state with more confidence than held; it always produces both a 🔍 ledger entry and a `[NEEDS YOU]` line.
 - **Fix validation is recorded**: a `❌ → ✅` transition is surfaced as `[FIX VALIDATED]` with the original symptom and the test that now guards it — never blended into "tests passed".
 - **Markdown integrity**: every fence closed, every table row complete, every failure block complete through its Fix line. A committed suite and written ledger must run and render as delivered — a truncated ledger row silently loses an accepted risk.
 

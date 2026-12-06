@@ -10,7 +10,7 @@ description: |
 
 ## Purpose
 
-Operates a browser the way a person would: through the user's own signed-in session, one visible action at a time. No Selenium, Playwright or driver — a Chromium-based browser with a local debugging port and Node.js 18+ suffice.
+Operates a browser the way a person would: through the user's own signed-in session, one visible action at a time. No Selenium, Playwright or driver — a Chromium-based browser with a local debugging port and Node.js 22+ suffice (18–21: the bootstrap runs `npm install ws`, which needs network).
 
 **Standalone skill**: needs no other `nova-*` skill; skills in `[NEXT]` are advisory pointers only.
 

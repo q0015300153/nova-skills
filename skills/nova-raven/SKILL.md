@@ -27,7 +27,6 @@ Hunts code-level issues that degrade a system over time (performance, resource l
 | A finding is resolved | The code path, re-traced — never inferred from "a fix was applied last turn" |
 | Nothing changed since the last scan | Git diff of the scanned paths since the last recorded scan |
 | A fix landed | The commit/branch actually contains it |
-| This continues a prior handoff | The `nova-sensor` `[BUG TRIAGE]` or `nova-observer` `[BUG PROFILE]` evidence — build on it, do not re-derive |
 
 - Every known finding is re-checked each turn; only its display is deduplicated.
 - An absent findings file means first scan of this target: say so, do not mark everything `🆕 New` by default.
@@ -147,4 +146,4 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 - **nova-probe** — a fix needs restructuring beyond a local change (e.g. a new caching layer)
 - **nova-immortal** — regression-test an applied fix; name the scenario. Concurrency/Reliability findings usually need their own adversarial scenario; a security-relevant one needs an Authorization & Data Exposure test — inspecting a fix never proves it holds. **`[ORIGIN REFERENCE]`**: restate the Bug Triage / Bug Profile origin here when the finding has one
 - **nova-adjutant** — a fix invalidated documentation, or an architecture-level change merits an ADR; name what went stale
-- **nova-sensor** — open findings to track as standing status; name them
+- **nova-arbiter** — applied fixes need an independent verdict before review; name the criteria

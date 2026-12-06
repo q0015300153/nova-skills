@@ -159,11 +159,11 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 - **nova-overseer** — real procedure exists only as a screen recording
 - **nova-adjutant** — plan, README or user guide should be recorded in `docs/`
 - **nova-immortal** — adversarial testing (broken input, huge text, every language)
-- **nova-refinery** — content or screenshots may hold sensitive data needing classification
+- **nova-refinery** — fields shown in the content need sensitivity classification
 - **nova-sensor** — project state needs a fresh scan
 
 ## Constraints
 
-- **Never overwrite an existing site** with the starter (`scaffold.mjs` refuses a non-empty folder), and never submit, create, approve, delete or send anything on the real system.
+- **Never overwrite an existing site** with the starter (`scaffold.mjs` refuses a non-empty folder).
 - **Handoff Loop Safeguard**: if the same verification fails the same way twice with no new information, stop and report `[⚠️ HANDOFF LOOP DETECTED]` with evidence.
 - **Dead Reckoning Protocol**: a previous version, language list or QA result is trusted only when the user confirms nothing changed; STEP 0 still runs.

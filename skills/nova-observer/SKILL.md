@@ -89,7 +89,7 @@ Q1 (Data Storage): What kind of data store fits this project?
 
 ### `[LOCKED DECISIONS]` — a payload for downstream skills
 
-Emit it only when: every `[BLOCKING]` dimension is answered · a `[→ nova-xxx]` pointer is given (a pointer without the payload is an incomplete handoff) · the user asks · the user is about to start building or switch session/tool.
+Emit it only when: every `[BLOCKING]` dimension is answered · a `[NEXT]` pointer is given (a pointer without the payload is an incomplete handoff) · the user asks · the user is about to start building or switch session/tool.
 
 **Short form** (default; the receiver can read this conversation): only what a transcript reader would misjudge.
 
@@ -137,8 +137,7 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 
 - **Language**: chat follows the user's language; full-form payloads (`[LOCKED DECISIONS · full]`, `[BUG PROFILE]`) become durable records once filed, so their dimension names, values and reasons default to English. Paths, code and bracket labels are never translated.
 - **Reasoning is not output**: inapplicable dimensions, files opened and how a default was chosen are not rendered; the classification, its one-line reason and where a `[KNOWN]` answer was read are.
-- **Don't replay the user's answers** or re-list a standing assumption. Only an invalidation is news, as `[CHANGED]`.
-- Confidence tags always appear in `[LOCKED DECISIONS]` and `[BUG PROFILE]`.
+- Confidence tags appear in `[LOCKED DECISIONS · full]` and `[BUG PROFILE]`.
 
 ## Constraints
 
