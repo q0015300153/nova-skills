@@ -5,5 +5,6 @@ Optional add-ons for a finished nova-templar site. They are **not skills** (no `
 | Module | What | Read |
 |---|---|---|
 | `achievements` | badges, XP, unlock toasts, printable certificate, host events | `achievements/MODULE.md` |
+| `tour` | guided narrated tour for guidebook sites: floating dock, chapter progress track, voice packs, captions that follow the voice, outlines on the card being described, waits at practice | `tour/MODULE.md` |
 
 A module = `MODULE.md` (when to offer, what to ask, steps, rules) + `files/` (copied into the site as-is) + one entry in `scripts/add-module.mjs`. Modules plug into the base through `PF.ext` (pages, rail links, `?qa` pages and checks) in `core/platform.js`; the base site works without them.

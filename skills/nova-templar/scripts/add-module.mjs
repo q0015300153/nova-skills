@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* nova-templar add-module: install an optional advanced module into an existing site.
- *   node add-module.mjs <module> <site-dir> [--dry]        modules: achievements
+ *   node add-module.mjs <module> <site-dir> [--dry]        modules: achievements, tour
  * Copies modules/<module>/files/** into the site (an existing file that differs is first copied to .templar-backup/<ts>/),
  * adds the stylesheet / script tags to index.html and the text namespace to content/site.js. Safe to run again. */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,9 @@ const MODULES = {
     locale: { ns: 'ach', after: 'assets/locales/en/sim.js' },
   },
 };
+MODULES.tour = { css: ['assets/css/tour.css'], scripts: [['assets/js/modules/tour.js', 'after', 'assets/js/deck/settings.js']] };
 const mod = MODULES[name];
+if (name === 'tour' && !existsSync(join(site, 'assets/js/deck/deck.js'))) { console.error('the tour module needs a guidebook site (scaffold.mjs --deck)'); process.exit(2); }
 if (!mod) { console.error('unknown module ' + name); process.exit(2); }
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -77,4 +79,4 @@ if (mod.locale && !new RegExp("namespaces:[^\\]]*'" + mod.locale.ns + "'").test(
   if (next === sj) manual.push("add '" + mod.locale.ns + "' to PF.SITE.namespaces in content/site.js"); else sj = next;
 }
 if (!dry) { pages.forEach(([p, html]) => writeFileSync(p, html)); writeFileSync(siteJs, sj); }
-console.log(JSON.stringify({ module: name, site, dry, copied, backups, manual: [...new Set(manual)], next: 'Edit assets/js/content/achievements.js and the ach locale files for this course, then open index.html?qa (findings 0).' }, null, 2));
+console.log(JSON.stringify({ module: name, site, dry, copied, backups, manual: [...new Set(manual)], next: name === 'tour' ? 'Open index.html in a visible browser: the dock at the bottom plays the narration. Record voice packs in admin.html, then open index.html?qa (findings 0).' : 'Edit assets/js/content/achievements.js and the ach locale files for this course, then open index.html?qa (findings 0).' }, null, 2));

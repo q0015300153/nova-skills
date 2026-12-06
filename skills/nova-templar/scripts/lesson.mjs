@@ -575,6 +575,8 @@ if (!stop) {
     const demo = join(simDir, 'apps-demo.js'), tplDemo = skill('templates', 'starter', 'assets', 'js', 'sim', 'apps-demo.js');
     if (existsSync(demo) && readFileSync(demo, 'utf8').replace(/\r\n/g, '\n') === readFileSync(tplDemo, 'utf8').replace(/\r\n/g, '\n')) writeFileSync(demo, '/* The practice screens of this site are declared in labs.js (from lesson.md). */\n');
     built = run('deck-build.mjs', [site, '--layouts']);
+    // front matter  tour: on  adds the guided narrated tour (modules/tour); it is installed again after every build because index.html is refreshed
+    if (/^(on|yes|true|1)$/i.test(String(en.meta.tour || '').trim())) { const m = run('add-module.mjs', ['tour', site]); if (m.code !== 0) fix('lesson.md', 1, 'the guided tour could not be added: ' + m.out.slice(0, 300)); }
     const rep = built.json;
     if (!rep) fix('lesson.md', 1, 'the site could not be built: ' + built.out.slice(0, 300));
     else {

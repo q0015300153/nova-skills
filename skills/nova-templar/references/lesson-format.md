@@ -24,6 +24,7 @@ node <skill>/scripts/lesson.mjs <folder>
 ---
 title: Name of the lesson
 tagline: One line under the name
+tour: on                       (optional: adds the guided narrated tour, see modules/tour/MODULE.md; guidebook only)
 languages: en, zh-Hant
 ---
 

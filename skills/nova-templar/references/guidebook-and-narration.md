@@ -2,7 +2,7 @@
 
 Use when the source is a **document someone already has** (a `.pptx` talk, a handbook) and the goal is to teach it, not to replay it. The result is an **encyclopedia-style guidebook**: a patient senior colleague walking a newcomer through the material, with things to try.
 
-It is **not a slide player**. No fixed slide frame, no "next slide", no autoplay timeline. The reader scrolls a chapter at their own pace; sound, if any, follows *them*.
+It is **not a slide player**. No fixed slide frame, no "next slide", no autoplay timeline. The reader scrolls a chapter at their own pace; sound, if any, follows *them*. An optional **guided tour** (module `tour`, `tour: on` in lesson.md) lets a reader press play and be walked through the chapters; it is a dock they can ignore, it waits at every practice, and it does not change the rule.
 
 ## Pipeline
 

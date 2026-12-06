@@ -79,7 +79,7 @@ State the tier; run `verify.mjs` after each.
 | **8 Prove** | `verify.mjs` passes; `?qa` in a visible browser reports findings 0; manual checks (*Quality gate*) | QA result in the plan's change log |
 | **9 Hand over** | Update the plan (version, change log, open items); README (*how to open / edit / share*); bump `PF.SITE.version` | zip-and-share folder; offer advanced modules |
 
-**Advanced modules** (`modules/<name>/`, no `SKILL.md`) install with `add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. Offer them at Tier 9 once the base is verified; **read a module's `MODULE.md` only if the user says yes**. `achievements`: offer when milestones would help or a parent system wants badges / XP / certificates.
+**Advanced modules** (`modules/<name>/`, no `SKILL.md`) install with `add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. Offer them at Tier 9 once the base is verified; **read a module's `MODULE.md` only if the user says yes**. `tour` (guidebook sites): offer when learners should be able to press play and be walked through the chapters, with voice and a dock they can ignore; with `lesson.mjs` it is one line, `tour: on`. `achievements`: offer when milestones would help or a parent system wants badges / XP / certificates.
 
 ### Intake — ask only what has no safe default
 
