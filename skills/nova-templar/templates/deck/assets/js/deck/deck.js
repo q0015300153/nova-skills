@@ -369,7 +369,7 @@
         if (!e.isIntersecting) return;
         const id = e.target.dataset.id; e.target.classList.add('in'); curId = id; env.current && env.current(id);
         setTimeout(() => { if (!dead && !s0.seen[id]) markSeen(id); }, 1500);
-        if (auto && !listening && PF.narr.voice && chapterHasClip()) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { const tour = PF.player?.state().state; if (!dead && auto && !listening && tour !== 'playing' && tour !== 'paused') listenFrom(id, false); }, 900); }
+        if (auto && !listening && PF.narr.voice && chapterHasClip()) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { const tour = PF.player?.state().state; if (!dead && auto && !listening && tour !== 'playing') listenFrom(id, false); }, 900); }
       }), { root: scroller(), threshold: 0.3 });
       body.querySelectorAll('.sec').forEach((s) => io.observe(s));
     }
