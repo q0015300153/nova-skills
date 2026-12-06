@@ -47,7 +47,7 @@
       hintFormat: 'Formatting: **bold**, `code`, [label](https://…).',
       addLine: 'Add a line', up: 'Move up', down: 'Move down', del: 'Delete',
       noVoice: 'No voice', siteVoice: 'Voice: {ext}', newVoice: 'New voice (not saved)', play: 'Play', upload: 'Choose an audio file', removeVoice: 'Remove voice', dropRow: 'Drop an audio file here',
-      subs: 'Subtitles', subDownload: 'Download subtitles', scopeAll: 'Whole language', subUpload: 'Choose subtitle files',
+      subs: 'Subtitles', subDownload: 'Download subtitles', scopeAll: 'All languages', subUpload: 'Choose subtitle files',
       subHint: 'Lines are matched by their id (the cue identifier in VTT / SRT, the first column of CSV). A language code in the file name (ja.vtt, s04.de.srt) picks the language; otherwise the language selected in the top bar is used.',
       voice: 'Voice', bulkVoice: 'Choose audio files or a zip', bulkHint: 'File names contain the line id, for example s04-c1.mp3. For several languages put the language in the name or folder: s04-c1.ja.mp3 or ja/s04-c1.mp3.',
       dropTitle: 'Drop files here', dropHint: 'Subtitles (.vtt .srt .csv), voice (.mp3 .m4a .ogg .wav .webm), a .zip or whole folders. Several languages at once is fine.', dropOver: 'Drop to add the files',
@@ -75,7 +75,7 @@
       hintFormat: '格式：**粗體**、`程式碼`、[文字](https://…)。',
       addLine: '新增一行', up: '上移', down: '下移', del: '刪除',
       noVoice: '沒有配音', siteVoice: '配音：{ext}', newVoice: '新配音（尚未儲存）', play: '播放', upload: '選擇音檔', removeVoice: '移除配音', dropRow: '把音檔拖放到這裡',
-      subs: '字幕', subDownload: '下載字幕', scopeAll: '整個語言', subUpload: '選擇字幕檔',
+      subs: '字幕', subDownload: '下載字幕', scopeAll: '所有語言', subUpload: '選擇字幕檔',
       subHint: '依行的 id 比對（VTT / SRT 的 cue 識別碼，或 CSV 的第一欄）。檔名含語言代碼（ja.vtt、s04.de.srt）就會套用到該語言，否則使用上方列選擇的語言。',
       voice: '配音', bulkVoice: '選擇音檔或 zip', bulkHint: '檔名要包含行的 id，例如 s04-c1.mp3。多個語言請把語言放在檔名或資料夾：s04-c1.ja.mp3 或 ja/s04-c1.mp3。',
       dropTitle: '把檔案拖放到這裡', dropHint: '字幕（.vtt .srt .csv）、配音（.mp3 .m4a .ogg .wav .webm）、.zip 或整個資料夾，可以一次放多個語言。', dropOver: '放開即可加入檔案',
@@ -103,7 +103,7 @@
       hintFormat: '서식: **굵게**, `코드`, [라벨](https://…).',
       addLine: '줄 추가', up: '위로', down: '아래로', del: '삭제',
       noVoice: '음성 없음', siteVoice: '음성: {ext}', newVoice: '새 음성 (저장 전)', play: '재생', upload: '오디오 파일 선택', removeVoice: '음성 삭제', dropRow: '오디오 파일을 여기에 놓으세요',
-      subs: '자막', subDownload: '자막 내려받기', scopeAll: '전체 언어', subUpload: '자막 파일 선택',
+      subs: '자막', subDownload: '자막 내려받기', scopeAll: '모든 언어', subUpload: '자막 파일 선택',
       subHint: '줄 id로 매칭합니다 (VTT / SRT의 큐 식별자, CSV의 첫 열). 파일 이름에 언어 코드(ja.vtt, s04.de.srt)가 있으면 그 언어에 적용되고, 없으면 상단에서 선택한 언어를 씁니다.',
       voice: '음성', bulkVoice: '오디오 파일 또는 zip 선택', bulkHint: '파일 이름에 줄 id를 넣으세요. 예: s04-c1.mp3. 여러 언어는 이름이나 폴더에 언어를 넣습니다: s04-c1.ja.mp3 또는 ja/s04-c1.mp3.',
       dropTitle: '파일을 여기에 놓으세요', dropHint: '자막(.vtt .srt .csv), 음성(.mp3 .m4a .ogg .wav .webm), .zip 또는 폴더 전체. 여러 언어를 한꺼번에 놓아도 됩니다.', dropOver: '놓으면 파일이 추가됩니다',
@@ -131,7 +131,7 @@
       hintFormat: '書式: **太字**、`コード`、[ラベル](https://…)。',
       addLine: '行を追加', up: '上へ', down: '下へ', del: '削除',
       noVoice: '音声なし', siteVoice: '音声: {ext}', newVoice: '新しい音声（未保存）', play: '再生', upload: '音声ファイルを選択', removeVoice: '音声を削除', dropRow: 'ここに音声ファイルをドロップ',
-      subs: '字幕', subDownload: '字幕をダウンロード', scopeAll: '言語全体', subUpload: '字幕ファイルを選択',
+      subs: '字幕', subDownload: '字幕をダウンロード', scopeAll: 'すべての言語', subUpload: '字幕ファイルを選択',
       subHint: '行の id で照合します（VTT / SRT のキュー識別子、CSV の 1 列目）。ファイル名に言語コード（ja.vtt、s04.de.srt）があればその言語に、なければ上部で選んだ言語に適用されます。',
       voice: '音声', bulkVoice: '音声ファイルまたは zip を選択', bulkHint: 'ファイル名に行の id を入れてください。例: s04-c1.mp3。複数の言語はファイル名かフォルダーに言語を入れます: s04-c1.ja.mp3 または ja/s04-c1.mp3。',
       dropTitle: 'ここにファイルをドロップ', dropHint: '字幕（.vtt .srt .csv）、音声（.mp3 .m4a .ogg .wav .webm）、.zip、フォルダーごとでも構いません。複数の言語をまとめてドロップできます。', dropOver: 'ドロップしてファイルを追加',
@@ -159,7 +159,7 @@
       hintFormat: 'Formatierung: **fett**, `Code`, [Text](https://…).',
       addLine: 'Zeile hinzufügen', up: 'Nach oben', down: 'Nach unten', del: 'Löschen',
       noVoice: 'Keine Audiodatei', siteVoice: 'Audio: {ext}', newVoice: 'Neues Audio (nicht gespeichert)', play: 'Abspielen', upload: 'Audiodatei wählen', removeVoice: 'Audio entfernen', dropRow: 'Audiodatei hier ablegen',
-      subs: 'Untertitel', subDownload: 'Untertitel herunterladen', scopeAll: 'Ganze Sprache', subUpload: 'Untertiteldateien wählen',
+      subs: 'Untertitel', subDownload: 'Untertitel herunterladen', scopeAll: 'Alle Sprachen', subUpload: 'Untertiteldateien wählen',
       subHint: 'Zeilen werden über ihre ID zugeordnet (Cue-Kennung in VTT / SRT, erste Spalte in CSV). Ein Sprachcode im Dateinamen (ja.vtt, s04.de.srt) bestimmt die Sprache, sonst gilt die oben gewählte.',
       voice: 'Sprache', bulkVoice: 'Audiodateien oder ZIP wählen', bulkHint: 'Der Dateiname enthält die Zeilen-ID, z. B. s04-c1.mp3. Bei mehreren Sprachen die Sprache in Namen oder Ordner schreiben: s04-c1.ja.mp3 oder ja/s04-c1.mp3.',
       dropTitle: 'Dateien hier ablegen', dropHint: 'Untertitel (.vtt .srt .csv), Audio (.mp3 .m4a .ogg .wav .webm), eine .zip oder ganze Ordner. Mehrere Sprachen auf einmal sind möglich.', dropOver: 'Loslassen, um die Dateien hinzuzufügen',
@@ -366,13 +366,19 @@
   // ------------------------------------------------------------------ subtitles and voice: dropped, chosen or bulk
   const plain = (s) => PF.io.plain(s);
   const FMT = Object.assign({}, PF.io.FORMATS, { md: { ext: 'md', mime: 'text/markdown;charset=utf-8' } });   // md = a script to read from
-  /** Download the narration of one section, or of the whole language (optionally only the lines that still have no voice). */
+  /** Download one subtitle file per narrated line, for every language, as one zip: <lang>/<line id>.<ext>.
+   *  The base name is the line id, the same as the voice clip's (assets/audio/<lang>/<line id>.mp3), so the pair matches by name.
+   *  slideId limits it to one section; noVoice keeps only the lines that still have no voice clip. */
   function downloadSubs(fmt, slideId, noVoice) {
-    const l = curLang(), all = PF.deck.cuesFor(l, true);
-    const cues = all.filter((c) => (!slideId || c.slide === slideId) && (!noVoice || !PF.audio.has(c.id, l)));
-    if (!cues.length) { PF.io.toast(A('nothing')); return 0; }
-    PF.io.download(l + '-' + (slideId || (noVoice ? 'no-voice' : 'all')) + '.' + FMT[fmt].ext, PF.io.subtitles(cues, fmt, l), FMT[fmt].mime);
-    return cues.length;
+    const enc = new TextEncoder(), files = [];
+    PF.LANGS.map((x) => x.code).forEach((l) => PF.deck.cuesFor(l, true).forEach((c) => {
+      if (!c.text || (slideId && c.slide !== slideId) || (noVoice && PF.audio.has(c.id, l))) return;
+      files.push({ name: l + '/' + c.id + '.' + FMT[fmt].ext, data: enc.encode(PF.io.subtitles([c], fmt, l)) });
+    }));
+    if (!files.length) { PF.io.toast(A('nothing')); return 0; }
+    PF.io.download('subtitles-' + fmt + '-' + new Date().toISOString().slice(0, 10) + '.zip', PF.io.zip(files), 'application/zip');
+    PF.io.toast(files.length + ' ✓');
+    return files.length;
   }
   /** Which content language a file is for: a language code as a whole word in its path (ja.vtt, ja/s04-c1.mp3, s04-c1.zh-Hant.mp3), else the one selected. */
   const ALIAS = { zh: 'zh', tw: 'zh-Hant', hant: 'zh-Hant', kr: 'ko', jp: 'ja', jpn: 'ja', deu: 'de', ger: 'de' };
