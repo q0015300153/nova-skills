@@ -69,9 +69,9 @@
         }
         for (const video of videos.filter((v) => v.afterCue && !cues.some((c) => c.id === v.afterCue))) it.steps.push({ type: 'video', file: video.file });
 
-        if (s.widget || Array.isArray(s.rows) || s.lab) it.steps.push({ type: 'interact', id: s.lab ? 'tour-try-lab' : 'tour-try-widget', lab: s.lab || null, text: s.lab ? L('yourL') : L('yourW') });
+        if (s.lab || ((s.widget || Array.isArray(s.rows)) && cues.length)) it.steps.push({ type: 'interact', id: s.lab ? 'tour-try-lab' : 'tour-try-widget', lab: s.lab || null, text: s.lab ? L('yourL') : L('yourW') });
         if (!it.steps.length) it.steps.push({ type: 'blank', text: '' });
-        it.steps.forEach((st) => { st.dur = st.type === 'video' ? 30 : st.type === 'interact' ? st.text.length / cps() + 18 : st.type === 'blank' ? 2 : Math.max(2, st.text.length / cps()); });
+        it.steps.forEach((st) => { st.dur = st.type === 'video' ? 30 : st.type === 'interact' ? st.text.length / cps() + 18 : st.type === 'blank' ? 0.8 : Math.max(st.type === 'announce' ? 1.2 : 2, st.text.length / cps()); });
         it.dur = it.steps.reduce((a, b) => a + b.dur, 0);
         items.push(it);
       });
@@ -124,8 +124,8 @@
   function syncUI() {
     const it = items[pos.i], st = stepOf(), pl = state === 'playing';
     dock.classList.toggle('waiting', waiting);
-    bPlay.innerHTML = svg(state === 'ended' ? 'replay' : pl ? 'pause' : 'play'); bPlay.title = bPlay.ariaLabel = state === 'ended' ? L('replay') : pl ? L('pause') : L('play');
-    bMute.innerHTML = svg(prefs.muted || prefs.vol === 0 ? 'mute' : 'vol'); bMute.title = bMute.ariaLabel = prefs.muted ? L('unmute') : L('mute'); vol.title = vol.ariaLabel = L('vol');
+    const pIcon = state === 'ended' ? 'replay' : pl ? 'pause' : 'play'; if (bPlay._icon !== pIcon) { bPlay.innerHTML = svg(pIcon); bPlay._icon = pIcon; } bPlay.title = bPlay.ariaLabel = state === 'ended' ? L('replay') : pl ? L('pause') : L('play');
+    const mIcon = prefs.muted || prefs.vol === 0 ? 'mute' : 'vol'; if (bMute._icon !== mIcon) { bMute.innerHTML = svg(mIcon); bMute._icon = mIcon; } bMute.title = bMute.ariaLabel = prefs.muted ? L('unmute') : L('mute'); vol.title = vol.ariaLabel = L('vol');
     time.textContent = fmt(frac() * total) + ' / ' + fmt(total);
     track.setAttribute('aria-valuenow', String(Math.round(frac() * 100))); track.setAttribute('aria-valuetext', (it ? it.title : '') + ' ' + time.textContent);
     // segments
@@ -331,7 +331,7 @@
     if (tok !== runTok || r === 'abort') return 'abort';
     if (st.type === 'interact') { const w = await waitUser(it, tok); if (tok !== runTok) return 'abort'; return w === 'abort' ? 'abort' : 'next'; }
     if (p) { spans.forEach((x) => x.el.classList.add('d')); }
-    await sleep(st.type === 'announce' ? 500 : 350); return tok === runTok ? 'next' : 'abort';
+    await sleep(st.type === 'announce' ? 200 : 350); return tok === runTok ? 'next' : 'abort';
   }
   function waitUser(it, tok) {
     waiting = true; syncUI(); waitT.textContent = L('wait'); goBtn.textContent = L('cont'); skipBtn.textContent = L('skip'); skipBtn.style.display = 'none';
@@ -392,6 +392,10 @@
     if (wasPlaying || play) run(); else { const tok = ++runTok; const sec = await ensureSection(items[pos.i], tok); if (tok === runTok && sec) { state = state === 'idle' ? 'paused' : state; syncUI(); } }
   }
   function step(d) { jump(pos.i + d, 0, state === 'playing'); }
+  /** A section the reader picked starts at the section, not at the chapter announcement. */
+  const skipAnn = (k) => { const st = items[k] && items[k].steps; return st && st.length > 1 && st[0].type === 'announce' ? 1 : 0; };
+  /** Start (or restart) the tour at one narration cue; used by a click on a narration paragraph. */
+  function playCue(sid, cueId) { const k = items.findIndex((x) => x.sid === sid); if (k < 0) return; const s = items[k].steps.findIndex((x) => x.id === cueId); jump(k, s < 0 ? skipAnn(k) : s, true); }
 
   // ------------------------------------------------------------------ track interaction
   function posFromEvent(e) {
@@ -404,21 +408,25 @@
   track.addEventListener('pointerdown', (e) => { track.setPointerCapture && track.setPointerCapture(e.pointerId); scrub = posFromEvent(e); showTip(scrub); syncUI(); });
   track.addEventListener('pointermove', (e) => { const q = posFromEvent(e); if (e.buttons) scrub = q; showTip(q); if (e.buttons) syncUI(); });
   track.addEventListener('pointerleave', () => { if (!scrub) tip.style.display = 'none'; });
-  track.addEventListener('pointerup', (e) => { const q = scrub ? posFromEvent(e) : null; scrub = null; tip.style.display = 'none'; if (q) jump(items.indexOf(q.it), 0, state === 'playing'); });
+  track.addEventListener('pointerup', (e) => { const q = scrub ? posFromEvent(e) : null; scrub = null; tip.style.display = 'none'; if (q) { const k = items.indexOf(q.it); jump(k, skipAnn(k), state === 'playing'); } });
   track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); step(1); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); step(-1); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
   function showTip(q) { if (!q) return; tip.style.display = ''; tip.textContent = (q.it.chNo ? L('ch', { n: q.it.chNo, t: q.it.chTitle }) : q.it.chTitle) + ' · ' + q.it.title; tip.style.left = Math.max(120, Math.min(innerWidth - 120, q.x)) + 'px'; tip.style.top = (q.y - 6) + 'px'; }
   vol.addEventListener('input', () => { prefs.vol = vol.value / 100; if (prefs.vol > 0) prefs.muted = false; savePrefs(); applyAudioPrefs(); syncUI(); });
   // the tour follows the learner's own navigation: a click in the left menu, a language change, the browser's back button
   function langChanged() { const sid = (items[pos.i] || {}).sid, s = pos.s, was = state === 'playing'; halt(false); const re = () => { build(); buildTrack(); const k = Math.max(0, items.findIndex((x) => x.sid === sid)); pos = { i: k, s: Math.min(s, items[k].steps.length - 1) }; syncUI(); }; re(); setTimeout(re, 900); if (was) { state = 'playing'; setTimeout(run, 1000); }}
   setInterval(() => { if (lang() !== tlLang) langChanged(); }, 400);
-  window.addEventListener('hashchange', () => {
+  /** The reader moved to a section: by the browser (hash change) or by the left-hand section links (replaceState, so no hash event). */
+  function followHash() {
     if (selfHash === location.hash) { selfHash = null; return; }
     const m = /^#\/([^/]+)\/deck\/([^/?]+)/.exec(location.hash);
-    if (!m) { if (state === 'playing') { halt(true); state = 'paused'; clearOutline(); cap.hidden = true; syncUI(); } return; } const k = items.findIndex((x) => x.sid === m[2]);
+    if (!m) { if (state === 'playing') { halt(true); state = 'paused'; clearOutline(); cap.hidden = true; syncUI(); } return; }
+    const k = items.findIndex((x) => x.sid === m[2]);
     if (k < 0 || k === pos.i) return;
-    const was = state === 'playing'; halt(false); clearOutline(); cap.hidden = true; pos = { i: k, s: 0 }; items.forEach((x) => { x._shown = false; });
+    const was = state === 'playing'; halt(false); clearOutline(); cap.hidden = true; pos = { i: k, s: skipAnn(k) }; items.forEach((x) => { x._shown = false; });
     if (state === 'ended') state = 'paused'; syncUI(); if (was) { state = 'playing'; setTimeout(run, 500); }
-  });
+  }
+  window.addEventListener('hashchange', followHash);
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.subs a')) setTimeout(followHash, 0); }, true);
   window.addEventListener('resize', () => syncUI());
   document.addEventListener('visibilitychange', () => { /* the voice keeps going in a background tab; nothing to do */ });
 
@@ -454,7 +462,7 @@
     const m = /^#\/[^/]+\/deck\/([^/?]+)/.exec(location.hash), k = m ? items.findIndex((x) => x.sid === m[1]) : -1; if (k >= 0) pos.i = k;
     document.body.append(dock, pointer, tip); document.body.classList.add('pl-on'); syncUI();
     if ('ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--pl-h', (dock.offsetHeight + 40) + 'px')).observe(dock);
-    PF.player = { state: () => ({ state, pos: { ...pos }, items: items.length, mode: engineMode }), play: () => toggle(true), pause: () => { if (state === 'playing') toggle(); }, toggleChapter, isPlayingChapter: (group) => !dock.hidden && state === 'playing' && items[pos.i]?.gi === group, pauseLabel: () => L('pause'), ownsVideo: (video) => activeVideo === video, jump, items: () => items, named: (sid, text) => { const s = document.getElementById('sec-' + sid); return s ? pointsNamed(s, text) : undefined; } };
+    PF.player = { state: () => ({ state, pos: { ...pos }, items: items.length, mode: engineMode }), play: () => toggle(true), pause: () => { if (state === 'playing') toggle(); }, playCue, toggleChapter, isPlayingChapter: (group) => !dock.hidden && state === 'playing' && items[pos.i]?.gi === group, pauseLabel: () => L('pause'), ownsVideo: (video) => activeVideo === video, jump, items: () => items, named: (sid, text) => { const s = document.getElementById('sec-' + sid); return s ? pointsNamed(s, text) : undefined; } };
   }
   if (PF.i18n && PF.DECK) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();

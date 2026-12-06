@@ -1,9 +1,10 @@
 # Module: tour (advanced, optional; guidebook sites only)
 
-Not part of the base site and not a separately invocable skill. Read this file **only after the user has said yes** (see SKILL.md → *Advanced modules*). It does **not** change the rule "a guidebook is not a slide player": the reader is never forced onto a timeline. The tour is a floating dock they can start, pause, leave, or ignore.
+Not part of the base site and not a separately invocable skill. Read this file **only after the user has said yes** (see SKILL.md → *Advanced modules*). It does **not** change the rule "a guidebook is not a slide player": the reader is never forced onto a timeline. The tour is a full-width dock at the bottom of the screen that they can start, pause, leave, or ignore.
 
 ## What it adds
-- A **dock** at the bottom: play / pause, volume and mute, one **progress track** with one segment per chapter (click or drag to jump), elapsed / total time, minimize. Clicking in the left menu moves the tour there; a language change rebuilds the timeline.
+- A **full-width dock** at the bottom: play / pause, a visible **volume slider** and mute, one **progress track** with one segment per chapter and a visible tick at every section (click or drag to jump; a click starts at that section, not at the chapter announcement), elapsed / total time, minimize. Clicking a section in the left menu moves the tour there and switches the voice to it; a language change rebuilds the timeline.
+- **Click a narration paragraph** to continue from that cue (the tour jumps there, or starts there when idle). Steps without narration (a chapter title, a blank step) pause only as long as needed to read them, and a widget or table section without narration never waits for the learner (a practice screen always does).
 - **Narration plays in order**: a recorded clip from `assets/audio/<lang>/<cueId>.*` when one exists, otherwise a silent timed read-along. The caption turns from grey to dark word by word (character by character in Chinese, Japanese, Korean) as the voice advances.
 - **Sound follows the screen**: the card whose heading or code the cue names is outlined; a cue that names none outlines the whole visual on the section's first cue. Entering a chapter reads its title and lead.
 - **One player**: “Listen to this chapter” and the dock control the same playhead. Starting the tour cancels standalone narration; switching controls must not restart or overlap the current clip.

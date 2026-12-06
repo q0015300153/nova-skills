@@ -320,6 +320,9 @@
     const chapterButton = h('button', { type: 'button', class: 'btn sm primary', onclick: listenChapter });
     function syncChapterButton() {
       const playing = PF.player?.isPlayingChapter?.(gi);
+      const key = (playing ? 'p' : listening ? 's' : 'v') + PF.i18n.lang;
+      if (chapterButton._k === key) return;   // re-rendering under the pointer would swallow the click
+      chapterButton._k = key;
       chapterButton.replaceChildren(icon(playing ? 'pause' : listening ? 'stop' : 'volume'),
         playing ? PF.player.pauseLabel() : listening ? T('stopListening') : T('listenChapter'));
     }
