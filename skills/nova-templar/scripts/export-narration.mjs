@@ -97,8 +97,9 @@ writeFileSync(join(outDir, 'README.txt'), `Recording the voice
 2. Ask for ONE audio file per line, named exactly like the line id (the cueId column), as mp3 (m4a, ogg and wav also work):
      assets/audio/en/s04-c1.mp3      assets/audio/zh-Hant/s04-c1.mp3
    Each line is a sentence or two, so each file is a few seconds long.
-3. Put the files into the site folder, then run deck-build.mjs once so the site learns which clips exist.
-   Or skip the folder: open the site, go to Settings, and import the files, a folder of them, or a zip.
+3. Open admin.html (Chrome or Edge), connect the site folder once, and drop the files, a folder of them, or a zip anywhere on the page:
+   they are saved into assets/audio/<language>/ and index.html plays them after a reload.
+   Or copy the files into the site folder yourself, then run deck-build.mjs once so the site learns which clips exist.
 4. Listen buttons, the voice switch and the subtitle switch appear for every language that has clips. Lines without a clip stay plain text.
 5. After recording, run export-narration.mjs again: the subtitle timings are then measured from the real clips.
 If a line's text changes later, record that line again (same file name) and replace the old file.

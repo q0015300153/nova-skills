@@ -1,7 +1,7 @@
 /* Words used inside the simulator. Real UI labels (button names, tabs) are written in the app file in the
  * product's own language; only explanations live here. Step keys: sim.labs.<labId>.steps.<stepId>.{title, desc, ok, wrong, a1..a3}. */
 PF.addLocale('en', 'sim', {
-  ui: { notInSim: 'This part is not available in the practice screen.', stepDone: 'Nice, step done!', hint: 'Hint', listen: 'Listen to this step', doIt: 'Do it for me', finished: 'All steps done. Well done!', restart: 'Practice again', tryAgain: 'Not quite. Read the step once more and try again.' },
+  ui: { notInSim: 'This part is not available in the practice screen.', stepDone: 'Nice, step done!', hint: 'Hint', listen: 'Listen to this step', doIt: 'Do it for me', finished: 'All steps done. Well done!', restart: 'Practice again', gotIt: 'Got it', tryAgain: 'Not quite. Read the step once more and try again.' },
   demo: { empty: 'Nothing here yet. Create your first item.' },
   labs: {
     firstItem: {

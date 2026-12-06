@@ -37,7 +37,7 @@
       const secs = g.slides.map((i) => PF.DECK[i]).filter((s) => s.layout !== 'chapter');
       const head = PF.DECK[g.slides[0]];
       chapters.push({ id: g.id || head.id, title: t('deck.' + head.id + '.title', head.id), sections: secs.map((s) => ({
-        id: s.id, title: t('deck.' + s.id + '.title', s.id), exercise: s.layout === 'widget' || s.layout === 'table',
+        id: s.id, title: t('deck.' + s.id + '.title', s.id), exercise: !!(s.widget || s.rows || s.lab),
         cues: PF.deck.sectionCues ? (PF.deck.sectionCues(s) || []).map((c) => c.id) : [], route: '#/' + lang + '/deck/' + s.id })) });
     });
     return {

@@ -73,6 +73,8 @@
       loaded[lang] = true;
       return true;
     },
+    /** The language a visitor starts in: the one the text is written in (SITE.source, English unless set), when the site offers it. */
+    first() { const codes = PF.LANGS.map((l) => l.code), want = PF.SITE.source || 'en'; return codes.includes(want) ? want : codes.includes('en') ? 'en' : codes[0]; },
     async loadAll() { for (const l of PF.LANGS) await i18n.load(l.code); },
     /** Best match from the browser's language list; Chinese needs the script/region to pick Traditional. */
     detect() {
@@ -88,7 +90,7 @@
         const base = low.split('-')[0];
         if (codes.includes(base)) return base;
       }
-      return 'en';
+      return i18n.first();
     },
   };
 

@@ -1,6 +1,6 @@
 # NOVA Skill Suite — Specialist Skills for the Full Software Lifecycle
 
-11 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
+12 specialized Claude Code Skills covering the full lifecycle of any software project — from requirement clarification to build, code review, data quality, testing, interface design, ongoing status monitoring, bug triage, cross-resource cleanup, data governance, and documentation — plus two **senses** that let an AI work with what it cannot natively see: a live browser (`nova-ghost`) and screen recordings (`nova-overseer`), and a **teaching builder** (`nova-templar`) that turns any system or process into an offline interactive learning or presentation site with hands-on practice screens. Applicable to web systems, GUI applications, servers, databases, CLI tools, and embedded software. Each skill is self-contained and can be used independently — no skill requires another to be installed.
 
 **English** | [繁體中文](./README.zh-TW.md)
 
@@ -27,7 +27,7 @@ npx skills add github:q0015300153/nova-skills
 npx skills list
 ```
 
-All 11 `nova-*` skills should appear in the output.
+All 12 `nova-*` skills should appear in the output.
 
 **Update** to the latest version:
 
@@ -63,6 +63,7 @@ Copy the whole `skills/<skill-name>/` folder (not just `SKILL.md`) into your ass
 | `nova-prism` | Nuance Overlay Visualization Assistant | The Prism: Designs interfaces with no dead ends and enforces a mandatory three-layer QA protocol (feature completeness, code correctness, UX completeness), ensuring nothing ships with a known bug. **Complete manual configuration guides** for no-code/low-code builder tools are written to `docs/ui/<surface>-config.md` and rewritten in full there on every update — the chat reports only which fields changed, never a re-paste. Runs a **sensitive field exposure check** before any field is wired into the interface, and says plainly that inspecting display logic never proves a control holds. |
 | `nova-immortal` | Node Ordeal Validation Assistant | The Immortal: Designs and actually runs extreme test scenarios across **eight categories** — including **Authorization & Data Exposure**, which requests protected data as a role that should be denied and asserts the value is *absent from the response*, not merely hidden from view, across every access path (UI, API, export, logs). Automatable scenarios are committed as real test files so the gate is re-runnable; the gate's standing state and every accepted risk go in `docs/testing/GATE.md`. When a regression test confirms a previously reported bug is actually fixed, formally records it as **`[FIX VALIDATED]`** and hands it off for filing. |
 | `nova-adjutant` | Narrative Orientation Vault Assistant | The Adjutant: Deciphers messy, hard-to-understand code and translates it into clear documentation, comments, and onboarding guides — **written into the repository**, not pasted into the chat. Re-reads both the existing doc and the code it describes before claiming drift, so a stale doc is flagged rather than quietly overwritten. Adds **Incident Record**, formally preserving the symptom, root cause, fix, regression test, and recurrence risk for every resolved bug in `INCIDENTS.md`, checking for a recurrence of a known cause before filing a new one. |
+| `nova-arbiter` | Neutral Oversight Verdict Assistant | The Arbiter: Runs the whole **do → independent judgement → fix** loop in one command. It writes the acceptance criteria first, then hands the change to **read-only reviewer and evaluator sub-agents with a fresh context** — they see only the criteria and the result, never the author's reasoning — verifies every finding itself, fixes what is confirmed, re-judges at most twice, and returns one verdict (`READY` · `NOT READY` · `READY WITH OPEN ITEMS`). A judge's pass is evidence, never approval: merging and deploying stay with you. |
 | `nova-ghost` | Nimble Operative Vision Assistant | The Ghost: Lets an AI drive a real, already-signed-in Chromium browser through a local Chrome DevTools Protocol bridge — no Selenium or Playwright. Checks the bridge and the signed-in account before acting, works in a strict **see → act → verify** loop, prefers DOM operations over coordinates, and hands control back to the human at login, MFA, and any irreversible step. Never reads cookies or tokens. Reads pages as text and clicks controls by their label before resorting to screenshots and coordinates, and answers JavaScript dialogs with the safe choice (dismiss) unless told otherwise. Ships `scripts/ensure-browser.mjs` (auto-detects or launches a dedicated debug browser) and `scripts/cdp.mjs` (`tabs`, `text`, `find`, `clicktext`, `wait`, `eval`, `shot`, keys, dialogs; no extra package on Node 22+) plus a command and troubleshooting reference; use it for automation, web-UI development, and browser-based testing. |
 | `nova-overseer` | Neural Observation Video Assistant | The Overseer: Lets an AI understand a **screen recording** (demo, how-to, bug repro, process walkthrough) at a fraction of the usual token cost. Instead of sampling a frame per second, it keeps only the **screen region that changed** at each moment, drops near-duplicates, and packs the crops into a few contact sheets plus an optional **OCR transcript with repeated text removed** — a 5-minute recording becomes a handful of images and a short text file. Installs its own isolated toolchain (private venv under `~/.nova-overseer`, no admin, nothing global) on first use. Reads the transcript before opening any image, cites every claim by timestamp, marks OCR-only digits `[⚠️ OCR ONLY]`, and never transcribes a password, code, or personal address it sees. Ships `scripts/overseer.py`, a smoke-test generator, and a tuning reference. |
 | `nova-templar` | Novice Onboarding Visual Assistant | The Templar: Builds an **interactive teaching or presentation site** for any system, tool or process — shared as a plain folder you open by double-clicking `index.html` (no server, no install, no network). Lessons are paired with **hands-on practice screens that imitate the real application**: a guide column highlights the next click, can show how, and can do the step for the learner; a step completes when the simulated screen *reaches the required state*, so learners may explore freely. Copies layout and flow from the real system (opened **read-only**, nothing ever submitted) while every name, number and date stays fictional, and writes learner text in a plain human tone — never "to be confirmed" or other working-process wording. Multi-language with an English fallback (a missing string shows as `⟦key⟧`, never silently). **Guidebook mode** turns an existing document or `.pptx` into an encyclopedia-style, multi-language guide (not a slide player) with narration beside the content that doubles as subtitles, optional voice clips per line, and an author's editor (`admin.html`: the same site with in-place editing and drag-and-drop subtitle/voice upload). A documented **host interface** (`PF.host`, postMessage) lets a parent system read progress, and optional **modules** (achievements) are offered only after the base site is delivered. Ships runnable `templates/`, `scripts/scaffold.mjs` (create or update a site), the guidebook scripts (`deck-import`, `deck-build`, `export-narration`) and `scripts/verify.mjs` (syntax check by default; the site's own `?qa` self-test — missing text, overflow, and **every practice played to the end** — is opened in a normal browser window, and a headless browser starts only with `--run-browser` after the user explicitly agrees). **Safe on managed machines:** it never silently starts hidden browsers, kills or enumerates processes, or retries in a loop, so corporate EDR tools (SentinelOne etc.) are not triggered. The plan and decision record is **written to `docs/learning/<site>-plan.md`**. Domain-neutral: the same pattern teaches an ERP, a cloud console, a company process or a product tour. |
@@ -80,6 +81,7 @@ The skills produce durable artifacts in your repository. This is deliberate: any
 | `nova-refinery` | `docs/data/<target>-contract.md` — plus validation/quarantine code in the file where it runs |
 | `nova-raven` | `docs/review/<target>-findings.md` — plus the applied fixes |
 | `nova-immortal` | `docs/testing/GATE.md` — plus committed test files |
+| `nova-arbiter` | Nothing by default — the verdict is in the reply; `docs/review/<target>-verdict.md` when a release decision must be kept — plus the applied fixes |
 | `nova-prism` | `docs/ui/<surface>-config.md` · `docs/ui/<surface>-qa.md` — plus component/style/test source |
 | `nova-observer` | Nothing directly — routes its `[LOCKED DECISIONS]` to `nova-adjutant` to be recorded as an ADR |
 | `nova-ghost` | Nothing — it operates the browser; any record it should leave goes through `nova-adjutant` |
@@ -103,12 +105,34 @@ flowchart TD
     C --> I["Raven<br/>Logic Layer"]
     C --> W["Prism<br/>Frontend Layer"]
 
-    P --> E["Immortal<br/>Adversarial Testing"]
-    I --> E
-    W --> E
+    P --> T["Arbiter<br/>Independent Verdict"]
+    I --> T
+    W --> T
+    T --> E["Immortal<br/>Adversarial Testing"]
 
     E --> F["Adjutant<br/>Documentation"]
 ```
+
+---
+
+## Harnessed Workflow
+
+The skills above are specialists a person routes between. `nova-arbiter` is the harness: one command runs a fixed loop with independent checks built in, so the human reviewer opens a change that has already been judged.
+
+```mermaid
+flowchart LR
+    C["Contract<br/>3–7 checkable criteria"] --> W["Work<br/>do the task"]
+    W --> J["Judges<br/>fresh sub-agents, read-only"]
+    J --> R{"Rule<br/>verify each finding"}
+    R -->|confirmed| X["Fix"]
+    X -->|at most 2 rounds| J
+    R -->|nothing left| V["Verdict<br/>ready or not"]
+```
+
+- **Why sub-agents.** A judge that never saw the author's reasoning judges the result, not the intention — something a self-review cannot do. The reviewer and the evaluator run in parallel and return only their reports, so the main conversation stays small.
+- **What stays human.** A pass is evidence, never approval: merging, pushing, deploying and deleting still need you. Each judge is a full extra run, so the default is 2 judges and 2 fix rounds, and the verdict says how many ran.
+- **What it does not replace.** Root-cause work on code quality is still `nova-raven`; adversarial scenarios and the recorded release gate are still `nova-immortal`. The arbiter is the fast first verdict before either.
+- **No sub-agent tool in the session?** It runs the same two passes itself and labels the verdict `SELF-CHECKED — not independent`.
 
 ---
 
@@ -168,11 +192,12 @@ flowchart TD
     G -->|0 findings| H["Hand over<br/>plan + README; zip and share"]
 ```
 
-**The three rules that make it work**
+**The four rules that make it work**
 
 1. **The simulation follows the real system.** Same tabs, buttons, dialogs and flow; only the data is made up. Anything that is not real UI is visibly marked as a teaching note.
 2. **A step is a state, not a click.** Each step defines when it is done (`done`), what to highlight now (`target`) and how to reach it directly (`auto`) — which powers *Hint*, *Do it for me*, and the automated self-test.
-3. **The site tests itself.** `index.html?qa` renders every page in every language and plays every practice to the end, so a missing translation, an overflowing label or a step that points at nothing is caught before a learner finds it.
+3. **Motion comes from presets.** Every page, guidebook section and practice step has an entry transition, and the next control to press is cued; all of it is picked by name from a catalog (8 themes, 42 presets), never hand-written, and turned off by the reader's reduced-motion setting.
+4. **The site tests itself.** `index.html?qa` renders every page in every language and plays every practice to the end, so a missing translation, an overflowing label or a step that points at nothing is caught before a learner finds it.
 
 Typical use: `node skills/nova-templar/scripts/scaffold.mjs ./my-academy --title "My Academy" --langs en,zh-Hant`, then `node skills/nova-templar/scripts/verify.mjs ./my-academy`.
 
@@ -222,7 +247,7 @@ Every step requires explicit human confirmation before proceeding — nothing is
 - **Resources are always referenced by a concrete identifier**: file paths, commit hashes, ticket IDs, table names, service names, etc. — always as inline code, never as vague generic labels (No Generic Placeholder Names).
 - **State is read, not remembered.** Every skill runs a mandatory **STEP 0** before producing any output, re-establishing the state it is about to make claims about — branch and PR status, CI results, applied migrations, whether a recommended control is actually in place, what a prior audit recorded. What you created earlier in a conversation is not evidence of what is true now; people merge, deploy, and delete outside the session. Reporting less is a formatting choice; scanning less is a correctness failure.
 - **Anything that must outlive the conversation is written to a file.** Blueprints, schema contracts, classification decisions, deployment gates, accepted risks, incident records, and finding histories all have a path in the repository. A ledger rendered into a chat log cannot be read next session, and a "locked" decision nobody wrote down gets silently re-assumed. Where a ledger's content is already carried by another section, it is dropped rather than duplicated.
-- **No skill automatically invokes another**: `[NEXT]` is advisory only — the human decides whether to switch to the next skill. Every pointer carries the specific figure, cause, or gap the receiving skill needs, never a bare "needs testing".
+- **No skill automatically invokes another**: `[NEXT]` is advisory only — the human decides whether to switch to the next skill. Every pointer carries the specific figure, cause, or gap the receiving skill needs, never a bare "needs testing". The one harness, `nova-arbiter`, launches its own read-only judge sub-agents from a written brief — still never another skill.
 - **Every Dead Reckoning requires explicit user acknowledgment**, with all assumed values flagged — never silently assuming project state is unchanged. STEP 0 still runs on whatever is readable.
 - **`[⚠️ INFERRED]` and `[⚠️ VERIFY IN DOCS]` are kept explicitly distinct**: the former is a reasonable guess made from available project information; the latter is an actual framework/tool/platform behavior that needs to be confirmed against official documentation. The two are never conflated or used interchangeably.
 - **Plain answer first.** Every reply opens with two things in everyday words, with no bracket labels or skill names: a bottom line of up to three sentences, and a numbered list of up to three next steps the user can do exactly as written. After that the reply stops unless something more is needed: problems (failed, risky, unverified or assumed items are never dropped), the working material a step needs, where created things live, or detail the user asked for. Nothing is listed twice, and a simple question gets the opening alone. The wording is identical in every skill and checked by `scripts/lint.mjs`.

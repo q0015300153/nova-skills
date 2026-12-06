@@ -2,14 +2,15 @@
  * Route: #/{lang}/deck/{sectionId}
  *
  * A chapter page has a title block, then its sections. A section has two columns: the content (pictures or video, a hands-on
- * widget, key points shown in full, a "Remember" note, sources) and a narration block beside it (annotation style) with the
- * narration text of the section. The narration is always visible, with or without voice. Readers can add, edit and hide
- * narration cues (kept in this browser) and download the subtitles; the author edits the site's own text in admin.html.
+ * widget or a practice screen, the key points in the layout that fits them (layouts.js, charts.js), a "Remember" note, sources)
+ * and a narration block beside it (annotation style) with the narration text of the section. The narration is always visible, with or without voice, and it also appears in a bubble next to
+ * what it explains (a key point the reader clicks, the control being used in a hands-on widget, the card being spoken about).
+ * index.html is for learning and offers no maintenance (no downloads, no editing); the author edits the site's own text in admin.html.
  * Voice is optional: listen buttons and the voice switch appear only when the current language has voice clips (core/narr.js).
  * While a cue is spoken, the cards it talks about are highlighted.
  *
- * Structure (language-neutral): PF.DECK from deck/slides.json - { id, layout, no?, points?, cues?, widget?, media?, rows?, links? }
- * Text: deck.<id>.{kicker, title, lead, note, points:[{h,t}], cues:[…], extra:[{id,t}], w:{…}} in assets/locales/<lang>/deck.js */
+ * Structure (language-neutral): PF.DECK from deck/slides.json - { id, layout, blocks?, points?, chart?, hi?, cues?, widget?, lab?, media?, rows?, links?, wide? }
+ * Text: deck.<id>.{kicker, title, lead, note, points:[{h,t,tag?,c?}], cols?, axes?, center?, chart?, cues:[…], extra:[{id,t}], w:{…}} in assets/locales/<lang>/deck.js */
 (function () {
   'use strict';
   const PF = window.PF;
@@ -23,6 +24,9 @@
   const st = () => { const d = PF.store.data; d.deck = d.deck || {}; d.deck.seen = d.deck.seen || {}; d.deck.widgets = d.deck.widgets || {}; return d.deck; };
   const save = () => PF.store.set({ deck: PF.store.data.deck });
   const colorOf = (n) => 'var(--m' + ((n % 6) + 1) + ')';
+  /** The layout of a section's points: the one it names, or the one picked from the shape of its data (the same in every language). */
+  let lyDeck = null, lyMap = {};
+  const layoutOf = (s) => { if (lyDeck !== PF.DECK) { lyDeck = PF.DECK; lyMap = PF.deckLayouts.resolve(D(), (PF.locales && PF.locales.en && PF.locales.en.deck) || {}); } return lyMap[s.id] || 'grid'; };
 
   /** Which points does cue k talk about? Explicit slide.cues wins; otherwise the points are spread evenly over the cues. */
   function focusMap(slide, nCues) {
@@ -41,11 +45,10 @@
   const chapterOf = (slideId) => chapters().find((g) => g.slides.some((i) => D()[i].id === slideId));
   const groupTitle = (g) => (g.id ? tx(g.id, 'title') : T('intro'));
 
-  /** The cues of one section in reading order. Layers: the built text, the author's overrides (PF.OVERRIDES.cues, written by
-   *  admin.html) and, unless siteOnly, the reader's own edits, hidden cues and added notes (this browser only). */
-  function sectionCues(slide, lang, siteOnly) {
-    lang = lang || PF.i18n.lang; if (PF.admin) siteOnly = true;   // the author's editor shows the site's own text, never one reader's edits
-    const rd = (id, t) => (!siteOnly && PF.io ? PF.io.text(lang, id, t) : t);
+  /** The cues of one section in reading order: the built text, then the author's overrides (PF.OVERRIDES.cues, written by admin.html). */
+  function sectionCues(slide, lang) {
+    lang = lang || PF.i18n.lang;
+    const rd = (id, t) => t;
     const ov = PF.OVERRIDES && PF.OVERRIDES.cues && PF.OVERRIDES.cues[lang] && PF.OVERRIDES.cues[lang][slide.id];
     let list;
     if (Array.isArray(ov)) list = ov.map((c) => { const m = /-c(\d+)$/.exec(c.id); return { id: c.id, orig: c.t, text: rd(c.id, c.t), k: m ? +m[1] - 1 : null, extra: !m }; });
@@ -54,23 +57,15 @@
       const extra = (tx(slide.id, 'extra', lang) || []).map((e) => ({ id: e.id, orig: e.t, text: rd(e.id, e.t), extra: true }));
       list = [...base, ...extra];
     }
-    if (!siteOnly && PF.io) list = list.filter((c) => !PF.io.hidden(lang, c.id));
-    const seen = new Set([...list.map((e) => e.id), ...(tx(slide.id, 'extra', 'en') || []).map((e) => e.id)]);
-    const mine = !siteOnly && PF.io ? PF.io.adds.forSlide(slide.id).filter((a) => !seen.has(a.id)).map((a) => ({ id: a.id, text: a.text, mine: true, lang: a.lang })) : [];
-    return [...list, ...mine];
+    return list;
   }
-  /** Cues the reader hid in this section (so the page can offer to bring them back). */
-  function hiddenCues(slide, lang) {
-    lang = lang || PF.i18n.lang;
-    const shown = new Set(sectionCues(slide, lang).map((c) => c.id));
-    return sectionCues(slide, lang, true).filter((c) => !shown.has(c.id));
-  }
+  const hiddenCues = () => [];   // kept for admin.js: readers can no longer hide cues
   /** Every cue of the site for one language (used by Settings, exports and the dubbing files). */
   function cuesFor(lang, siteOnly) {
     const out = [];
     chapters().forEach((g) => g.slides.forEach((i) => {
       const s = D()[i];
-      sectionCues(s, lang, siteOnly).filter((c) => !c.mine || c.lang === lang).forEach((c) => out.push({ id: c.id, group: groupTitle(g) || '', title: tx(s.id, 'title', lang) || s.id, text: c.text, kind: 'deck', slide: s.id }));
+      sectionCues(s, lang).filter((c) => !c.mine || c.lang === lang).forEach((c) => out.push({ id: c.id, group: groupTitle(g) || '', title: tx(s.id, 'title', lang) || s.id, text: c.text, kind: 'deck', slide: s.id }));
     }));
     return out;
   }
@@ -79,7 +74,7 @@
   function searchIndex() {
     const out = [];
     chapters().forEach((g) => g.slides.forEach((i) => {
-      const s = D()[i], pts = (tx(s.id, 'points') || []).map((p) => (p.h || '') + ' ' + (p.t || '')).join(' ');
+      const s = D()[i], pts = (tx(s.id, 'points') || []).map((p) => [p.tag, p.h, p.t].concat(p.c || []).filter(Boolean).join(' ')).join(' ');
       out.push({ id: s.id, title: tx(s.id, 'title') || '', where: g.id && g.id !== s.id ? groupTitle(g) : '', text: [tx(s.id, 'lead'), pts, sectionCues(s).map((c) => c.text).join(' '), tx(s.id, 'note')].filter(Boolean).join(' ') });
     }));
     return out;
@@ -102,38 +97,22 @@
     return h('figure', { class: 'dk-media' }, h('img', { src: f.file, alt: f.alt || '', loading: 'lazy' }));
   }
 
-  function pointEl(p, t, i, ctx) {
-    const lead = p.stat ? h('div', { class: 'pt-stat' }, p.stat) : p.icon ? h('div', { class: 'pt-ico', 'aria-hidden': 'true' }, p.icon) : h('div', { class: 'pt-no' }, String(i + 1));
-    const el = h('div', { class: 'pt', 'data-i': String(i) }, lead,
-      h('div', { class: 'pt-body' }, t && t.h ? h('h4', { html: md(t.h) }) : null, t && t.t ? h('p', { html: md(t.t) }) : null));
-    el.addEventListener('click', () => ctx.explain(el, i));      // with a voice clip: hear what the narration says about this card
-    return el;
-  }
-
   const iconBtn = (name, label, fn, cls) => h('button', { type: 'button', class: ['tool-btn', cls], title: label, 'aria-label': label, onclick: fn }, icon(name));
 
-  /** One narration cue (a paragraph beside the content). Edit and delete work on every cue and only change this browser;
-   *  listening appears only when a voice clip exists. */
+  /** One narration cue (a paragraph beside the content). Listening appears only when a voice clip exists. */
   function paragraph(slide, c, ctx) {
     if (PF.admin) return PF.admin.paragraph(slide, c, ctx);
-    const lang = PF.i18n.lang, edited = !c.mine && PF.io && PF.io.isEdited(lang, c.id);
-    const p = h('p', { class: ['say', c.mine ? 'added' : '', edited ? 'edited' : ''], 'data-cue': c.id, lang: c.lang || null });
-    p.append(h('span', { class: 'say-text', html: md(c.text) }));
-    if (c.mine) p.append(h('span', { class: 'tag added-tag' }, T('yourNote')));
-    else if (edited) p.append(h('span', { class: 'tag added-tag' }, T('edited')));
-    const tools = h('span', { class: 'say-tools' });
-    tools.append(iconBtn('volume', T('listenSection'), () => ctx.speakCue(slide.id, c), 'say-play'), iconBtn('edit', T('edit'), () => ctx.editNote(slide, c, p)));
-    if (edited) tools.append(iconBtn('x', T('revertCue'), () => { PF.io.unsetText(lang, c.id); ctx.refreshSection(slide); }));
-    tools.append(iconBtn('trash', T('remove'), () => { if (c.mine) PF.io.adds.remove(c.id); else PF.io.hide(lang, c.id); ctx.refreshSection(slide); }), iconBtn('download', T('exportCue'), () => ctx.exportCues([c.id], c.id)));
-    p.append(tools);
+    const p = h('p', { class: 'say', 'data-cue': c.id });
+    p.append(h('span', { class: 'say-text', html: md(c.text) }), h('span', { class: 'say-tools' }, iconBtn('volume', T('listenSection'), () => ctx.speakCue(slide.id, c), 'say-play')));
     return p;
   }
 
   /** One section = one source slide, written as part of an article. */
   function buildSection(slide, ctx, no) {
-    const id = slide.id, L = slide.layout;
+    const id = slide.id, L = slide.layout, LY = PF.deckLayouts;
     const title = tx(id, 'title') || '', lead = tx(id, 'lead'), note = tx(id, 'note'), pts = tx(id, 'points') || [];
-    const sec = h('section', { class: ['sec', 'k-' + L], id: 'sec-' + id, 'data-id': id });
+    const ly = L === 'cover' || !pts.length ? null : layoutOf(slide);
+    const sec = h('section', { class: ['sec', 'k-' + L, slide.wide ? 'wide' : ''], id: 'sec-' + id, 'data-id': id, 'data-ly': ly, style: PF.motion ? { '--mx-sec-from': PF.motion.sectionFrom(slide, ly) } : null });
     const head = h('header', { class: 'sec-head' },
       L === 'cover' ? h('p', { class: 'kicker' }, tx(id, 'kicker') || '') : null,
       h('div', { class: 'sec-title' }, no ? h('span', { class: 'sec-no' }, String(no)) : null, h('h2', null, title)),
@@ -144,29 +123,47 @@
     side.append(sideHead, prose, back);
     sec.append(head, h('div', { class: 'sec-grid' }, main, side));
     const fill = () => {
-      const cues = sectionCues(slide), hid = hiddenCues(slide);
+      const cues = sectionCues(slide);
       prose.replaceChildren(...(cues.length ? cues.map((c) => paragraph(slide, c, ctx)) : [h('p', { class: 'narr-empty' }, T('narrationEmpty'))]));  // (never pass null to replaceChildren: it becomes the text "null")
       sideHead.replaceChildren(h('b', null, icon('cc'), T('narration')), h('span', { class: 'sec-tools' },
-        iconBtn('volume', T('listenSection'), () => ctx.listen(id), 'sec-play'),
-        iconBtn('download', T('exportPage'), () => ctx.exportCues(cues.filter((c) => !c.mine || c.lang === PF.i18n.lang).map((c) => c.id), id)),
-        iconBtn('plus', T('addNote'), () => ctx.addNote(slide, prose, fill), 'sec-add')));
-      back.replaceChildren(...(hid.length ? [h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { hid.forEach((c) => PF.io.unhide(PF.i18n.lang, c.id)); fill(); } }, T('restoreHidden', { n: hid.length }))] : []));
+        iconBtn('volume', T('listenSection'), () => ctx.listen(id), 'sec-play')));
       ctx.syncAudio(sec);
       if (PF.admin) PF.admin.afterFill(sec, slide, ctx, { sideHead, prose, back, fill });
     };
     sec._fill = fill; fill();
-    if (slide.media && slide.media.length) main.append(h('div', { class: slide.media.length > 1 ? 'dk-gallery' : 'dk-one' }, slide.media.map((m, i) => h('div', { class: 'gal' }, mediaEl(m, ctx), (tx(id, 'captions') || [])[i] ? h('figcaption', null, tx(id, 'captions')[i]) : null))));
-    if (L === 'widget' || L === 'table') {
-      const wk = L === 'table' ? 'table' : slide.widget.kind, make = PF.deckWidgets && PF.deckWidgets[wk];
-      const cfg = L === 'table' ? { ...(slide.widget || {}), rows: slide.rows, cols: slide.cols } : slide.widget;
+    if (slide.media && slide.media.length && !LY.usesMedia(ly)) main.append(h('div', { class: slide.media.length > 1 ? 'dk-gallery' : 'dk-one' }, slide.media.map((m, i) => h('div', { class: 'gal' }, mediaEl(m, ctx), (tx(id, 'captions') || [])[i] ? h('figcaption', null, tx(id, 'captions')[i]) : null))));
+    const isTable = Array.isArray(slide.rows);
+    if (slide.widget || isTable) {
+      const wk = isTable ? 'table' : slide.widget.kind, make = PF.deckWidgets && PF.deckWidgets[wk];
+      const cfg = isTable ? { ...(slide.widget || {}), rows: slide.rows, cols: slide.cols } : slide.widget;
       const wt = tx(id, 'w') || (cfg.ref && (PF.i18n.get('deck.wg.' + cfg.ref) || PF.i18n.get('deck.ui.wg.' + cfg.ref))) || null;
       main.append(h('div', { class: 'tryit' }, h('div', { class: 'tryit-h' }, h('span', { class: 'pill' }, icon('hand'), T('interactive')), h('span', { class: 'tryit-t' }, T('tryIt'))),
-        make ? make(cfg, { w: wt || {}, id, lang: PF.i18n.lang, T, saved: st().widgets[id], done: (v) => { st().widgets[id] = v === undefined ? true : v; save(); } }) : h('p', null, '⟦widget ' + wk + '⟧'), wt || L === 'table' ? null : h('p', { class: 'wg-note' }, '⟦widget text ' + (cfg.ref || id) + '⟧')));
+        make ? make(cfg, { w: wt || {}, id, lang: PF.i18n.lang, T, saved: st().widgets[id], done: (v) => { st().widgets[id] = v === undefined ? true : v; save(); } }) : h('p', null, '⟦widget ' + wk + '⟧'), wt || isTable ? null : h('p', { class: 'wg-note' }, '⟦widget text ' + (cfg.ref || id) + '⟧')));
+    }
+    const tryit = main.querySelector('.tryit');
+    // A practice screen: the simulated application with its step guide (assets/js/sim). It brings its own coaching, so no narration bubble follows the clicks.
+    const lab = slide.lab && PF.sim && PF.sim.labById(slide.lab);
+    if (lab) {
+      const m = PF.sim.mount(lab, { qa: !!ctx.qa });
+      if (ctx.cleanup) ctx.cleanup.push(m.destroy);
+      main.append(h('div', { class: 'tryit lab' }, h('div', { class: 'tryit-h' }, h('span', { class: 'pill' }, icon('hand'), T('practice')), h('span', { class: 'tryit-t' }, T('practiceTip'))), m.el));
+    } else if (slide.lab) main.append(h('p', { class: 'wg-note' }, '⟦lab ' + slide.lab + '⟧'));
+    if (tryit) {                                               // narration beside the control being used, one cue per step
+      const hit = (e) => e.target.closest('button, input, select, textarea, label, tr, li, a, [role="button"]') || e.target;
+      tryit.addEventListener('click', (e) => { if (!e.target.closest('.dk-bubble')) ctx.stepSay(sec, slide, hit(e)); });
+      tryit.addEventListener('change', (e) => { if (e.target.matches('select, input[type="range"], input[type="text"], textarea')) ctx.stepSay(sec, slide, hit(e)); });
     }
     if (pts.length && L !== 'cover') {
-      const layout = L === 'flow' ? 'flow' : L === 'stats' ? 'stats' : 'grid';
-      main.append(h('div', { class: 'keypts' }, h('div', { class: 'keypts-h' }, icon('key'), T('keyPoints')),
-        h('div', { class: 'pts ' + layout }, (slide.points || []).map((p, i) => pointEl(p, pts[i], i, ctx)))));
+      const env = { slide, id, lang: PF.i18n.lang, T, tx: { points: pts, cols: tx(id, 'cols'), axes: tx(id, 'axes'), center: tx(id, 'center'), chart: tx(id, 'chart') }, media: (m) => mediaEl(m, ctx), saved: st().widgets[id + ':pts'], save: (v) => { st().widgets[id + ':pts'] = v; save(); } };
+      const wrap = h('div', { class: 'keypts', 'aria-label': T('keyPoints') }, LY.render(slide, ly, env));
+      wrap.querySelectorAll('.pt').forEach((el) => { el.tabIndex = 0; if (el.tagName !== 'TR' && !el.querySelector('input, .pt')) el.setAttribute('role', 'button'); });
+      // A click (or Enter) on a point, or on its mark in a drawing, shows what the narration says about it right there (and plays it when there is a clip).
+      wrap.addEventListener('click', (e) => { if (e.target.closest('a, button, input, label, summary, .dk-bubble')) return; const mk = e.target.closest('.mk[data-i]'), el = mk ? wrap.querySelector('.pt[data-i="' + mk.dataset.i + '"]') : e.target.closest('.pt'); if (el && wrap.contains(el)) ctx.explain(el, +el.dataset.i); });
+      wrap.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pt')) { e.preventDefault(); ctx.explain(e.target, +e.target.dataset.i); } });
+      // Pointing at a point lights its mark in the drawing, and the other way round.
+      wrap.addEventListener('pointerover', (e) => { const el = e.target.closest('[data-i]'); wrap.querySelectorAll('.hov').forEach((x) => x.classList.remove('hov')); if (el && wrap.contains(el)) wrap.querySelectorAll('[data-i="' + el.dataset.i + '"]').forEach((x) => x.classList.add('hov')); });
+      wrap.addEventListener('pointerleave', () => wrap.querySelectorAll('.hov').forEach((x) => x.classList.remove('hov')));
+      main.append(wrap);
     } else if (L === 'cover' && pts.length) main.append(h('div', { class: 'cv-meta' }, pts.map((p) => h('span', { class: 'chip' }, p.h || p.t))));
     if (note) main.append(h('aside', { class: 'remember' }, h('b', null, icon('bulb'), T('remember')), h('p', { html: md(note) })));
     const src = chips(slide); if (src) main.append(src);
@@ -180,6 +177,7 @@
     let gi = Math.max(0, groups.findIndex((g) => g.slides.some((i) => all[i].id === startId)));
     if (startId == null && s0.last) gi = Math.max(0, groups.findIndex((g) => g.slides.some((i) => all[i].id === s0.last)));
     let auto = !!PF.store.data.autoRead, my = 0, dead = false, listening = false, io = null, autoTimer = 0, curId = null;
+    const cleanup = [];   // practice screens to shut down when the chapter changes
 
     const cursor = h('div', { class: 'dk-cursor', 'aria-hidden': 'true' });
     const bar = h('div', { class: 'rd-bar' });
@@ -188,33 +186,55 @@
     const root = h('article', { class: 'page rd' }, body, cursor, hear);
     const scroller = () => document.getElementById('main');
     const ctx = {
+      cleanup,
       stopVoice() { my++; listening = false; PF.narr.stop(); clearSpeaking(); syncBar(); },
       listen(id) { listenFrom(id, false); },
       speakCue(id, c) { my++; listening = false; speak(id, c, true); syncBar(); },
-      explain(el, i) { const sec = el.closest('.sec'); const slide = byId(sec.dataset.id); const cs = sectionCues(slide).filter((c) => c.k != null); const k = focusMap(slide, cs.length).findIndex((m) => m.includes(i)); if (k > -1 && cs[k] && PF.narr.canPlay(cs[k].id)) { my++; listening = false; speak(slide.id, cs[k], true, i); } },
-      syncAudio, rebuildSection(slide) { const old = body.querySelector('#sec-' + slide.id); if (!old) return; const no = +((old.querySelector('.sec-no') || {}).textContent || 0), n = buildSection(slide, ctx, no); n.classList.add('in'); old.replaceWith(n); if (io) io.observe(n); },
+      explain(el, i) {
+        if (PF.admin) return;
+        const sec = el.closest('.sec'), slide = byId(sec.dataset.id), cs = sectionCues(slide).filter((c) => c.k != null);
+        const k = focusMap(slide, cs.length).findIndex((m) => m.includes(i)), c = cs[k];
+        if (!c) { hideBubble(); return; }
+        if (PF.narr.canPlay(c.id)) { my++; listening = false; speak(slide.id, c, true, i); } else { clearSpeaking(); showBubble(el, c, slide); el.classList.add('sel'); sec.querySelectorAll('.mk[data-i="' + i + '"]').forEach((m) => m.classList.add('sel')); }
+      },
+      stepSay(sec, slide, el) {                                 // the next explanation each time the learner uses the widget
+        if (PF.admin) return;
+        const cs = sectionCues(slide); if (!cs.length) return;
+        const n = (sec._step = (sec._step == null ? 0 : sec._step + 1)), c = cs[Math.min(n, cs.length - 1)];
+        showBubble(el, c, slide);
+      },
+      syncAudio, hideBubble: () => hideBubble(), rebuildSection(slide) { const old = body.querySelector('#sec-' + slide.id); if (!old) return; const no = +((old.querySelector('.sec-no') || {}).textContent || 0), n = buildSection(slide, ctx, no); n.classList.add('in'); old.replaceWith(n); if (io) io.observe(n); },
       reopen() { const sc = scroller(), y = sc ? sc.scrollTop : 0; open(gi); if (sc) sc.scrollTop = y; },
       refreshSection(slide) { const sec = body.querySelector('#sec-' + slide.id); if (sec && sec._fill) sec._fill(); },
-      exportCues(ids, name) {
-        const lang = PF.i18n.lang, set = new Set(ids), cues = PF.io.cues(lang).filter((c) => set.has(c.id));
-        if (!cues.length) { PF.io.toast(T('nothingSelected')); return; }
-        const fmt = PF.io.format(); PF.io.download(lang + '-' + name + '.' + PF.io.FORMATS[fmt].ext, PF.io.subtitles(cues, fmt, lang), PF.io.FORMATS[fmt].mime); PF.io.toast(T('savedFile', { n: cues.length }));
-      },
-      addNote(slide, prose, refill) {
-        if (prose.querySelector('.note-form')) return;
-        const area = h('textarea', { rows: '3', maxlength: '600', placeholder: T('notePlaceholder'), 'aria-label': T('addNote') });
-        const lab = (PF.LANGS.find((l) => l.code === PF.i18n.lang) || {}).label || PF.i18n.lang;
-        const form = h('div', { class: 'note-form' }, area, h('p', { class: 'note-hint' }, T('noteHint', { lang: lab })),
-          h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn sm primary', onclick: () => { if (!area.value.trim()) return; const built = (tx(slide.id, 'extra', 'en') || []).map((e) => e.id); PF.io.adds.add(slide.id, PF.i18n.lang, area.value, built); refill(); } }, T('save')), h('button', { type: 'button', class: 'btn sm', onclick: () => form.remove() }, T('cancel'))));
-        prose.append(form); area.focus();
-      },
-      editNote(slide, c, p) {
-        const area = h('textarea', { rows: '4', maxlength: '900', 'aria-label': T('edit') }, PF.io.plain ? c.text : c.text);
-        const done = () => { const v = area.value.trim(); if (!v) return; if (c.mine) PF.io.adds.edit(c.id, v); else if (v === String(c.orig).trim()) PF.io.unsetText(PF.i18n.lang, c.id); else PF.io.setText(PF.i18n.lang, { [c.id]: v }); ctx.refreshSection(slide); };
-        const form = h('div', { class: 'note-form' }, area, h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn sm primary', onclick: done }, T('save')), h('button', { type: 'button', class: 'btn sm', onclick: () => ctx.refreshSection(slide) }, T('cancel'))));
-        p.replaceWith(form); area.focus();
-      },
     };
+
+    /** A narration bubble beside the thing it explains: to the right when there is room, otherwise just below it. */
+    let bub = null;
+    function hideBubble() { if (bub) { (bub._wrap || bub).remove(); bub = null; } root.querySelectorAll('.sel').forEach((e) => e.classList.remove('sel')); }
+    function showBubble(el, c, slide) {
+      hideBubble(); if (PF.admin || !el || !c) return;
+      const main = el.closest('.sec-main'); if (!main) return;
+      const play = PF.narr.canPlay(c.id) ? iconBtn('volume', T('listenSection'), () => ctx.speakCue(slide.id, c), 'bub-play') : null;
+      bub = h('div', { class: 'dk-bubble', role: 'status' }, h('span', { class: 'bub-text', html: md(c.text) }), play, iconBtn('x', T('bubbleClose'), hideBubble, 'bub-x'));
+      if (el.classList.contains('pt')) {                      // a key point: the bubble sits right under it and pushes what follows down (covers nothing)
+        const box = el.closest('.pts');
+        bub.classList.add('inline');
+        if (!el.getClientRects().length || (box && box.dataset.bub === 'after')) (box || el).after(bub);          // a drawing, or a point folded away: under the whole layout
+        else if (el.tagName === 'TR') { bub._wrap = h('tr', { class: 'bub-row' }, h('td', { colspan: String(el.children.length) }, bub)); el.after(bub._wrap); }
+        else el.after(bub);
+        if (!reduced()) bub.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      main.append(bub);
+      const m = main.getBoundingClientRect(), r = el.getBoundingClientRect(), w = bub.offsetWidth, side = r.right - m.left + 14 + w <= m.width;
+      bub.classList.toggle('side', side);
+      bub.style.left = Math.round(side ? r.right - m.left + 14 : Math.max(0, Math.min(r.left - m.left, m.width - w))) + 'px';
+      bub.style.top = Math.round(side ? r.top - m.top : r.bottom - m.top + 10) + 'px';
+      if (!reduced()) bub.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    const onDoc = (e) => { if (bub && !e.target.closest('.dk-bubble, .pt, .tryit')) hideBubble(); };
+    const onKey = (e) => { if (e.key === 'Escape') hideBubble(); };
+    document.addEventListener('click', onDoc); document.addEventListener('keydown', onKey);
 
     /** Show listen buttons only for paragraphs that have a voice clip (and only while voice is on). */
     function syncAudio(scope) {
@@ -224,7 +244,7 @@
       if (scope && scope.classList.contains('sec')) scope.classList.toggle('has-clip', !!scope.querySelector('.say.has-clip'));
     }
 
-    function clearSpeaking() { root.querySelectorAll('.say.speaking, .pt.focus, .sec.now').forEach((e) => e.classList.remove('speaking', 'focus', 'now')); cursor.classList.remove('on'); }
+    function clearSpeaking() { root.querySelectorAll('.say.speaking, .pt.focus, .mk.focus, .sec.now').forEach((e) => e.classList.remove('speaking', 'focus', 'now')); cursor.classList.remove('on'); hideBubble(); }
     function pointCursor(el) {
       if (!el || reduced()) { cursor.classList.remove('on'); return; }
       const c = root.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -239,10 +259,12 @@
       sec.classList.add('now'); if (p) p.classList.add('speaking');
       const nBase = sectionCues(slide).filter((x) => x.k != null).length;
       const pts = onlyPoint != null ? [onlyPoint] : (c.k != null ? (focusMap(slide, nBase)[c.k] || []) : []);
-      const els = [...sec.querySelectorAll('.pt')];
-      pts.forEach((i) => { if (els[i]) els[i].classList.add('focus'); });
-      if (p && !manual) p.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
-      setTimeout(() => { if (token === my) pointCursor(els[pts[0]]); }, reduced() ? 0 : 500);
+      const ptEl = (i) => sec.querySelector('.pt[data-i="' + i + '"]'), first = pts.length ? ptEl(pts[0]) : null;
+      pts.forEach((i) => { const e = ptEl(i); if (e) e.classList.add('focus'); sec.querySelectorAll('.mk[data-i="' + i + '"]').forEach((m) => m.classList.add('focus')); });
+      const anchor = first || sec.querySelector('.tryit, .dk-gallery, .dk-one');
+      if (anchor) showBubble(anchor, c, slide);
+      else if (p && !manual) p.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+      setTimeout(() => { if (token === my) pointCursor(first && first.getClientRects().length ? first : null); }, reduced() ? 0 : 500);
       markSeen(id);
       const why = await PF.narr.speak(c.id, c.text);
       if (token !== my) return 'stopped';
@@ -272,20 +294,20 @@
       bar.replaceChildren(...[
         clips ? h('button', { type: 'button', class: 'btn sm primary', onclick: listenChapter }, icon(listening ? 'stop' : 'volume'), listening ? T('stopListening') : T('listenChapter')) : null,
         clips ? h('label', { class: 'rd-auto', title: T('autoReadTip') }, h('input', { type: 'checkbox', checked: auto ? true : null, onchange: (e) => { auto = e.target.checked; PF.store.set({ autoRead: auto }); } }), T('autoRead')) : null,
-        h('span', { class: 'grow' }),
-        h('select', { class: 'fmt-pick', 'aria-label': T('subFormat'), title: T('subFormat'), onchange: (e) => { PF.io.setFormat(e.target.value); } }, Object.keys(PF.io.FORMATS).map((f) => h('option', { value: f, selected: PF.io.format() === f ? true : null }, f.toUpperCase()))),
-        h('button', { type: 'button', class: 'btn sm ghost', title: T('exportChapterTip'), onclick: () => ctx.exportCues(groups[gi].slides.flatMap((i) => sectionCues(all[i]).filter((c) => !c.mine || c.lang === PF.i18n.lang).map((c) => c.id)), 'chapter-' + (groups[gi].id || 'intro')) }, icon('download'), T('exportChapter'))].filter(Boolean));
+      ].filter(Boolean));
     }
 
     const minutes = (g) => { const chars = g.slides.reduce((a, i) => { const s = all[i]; return a + [tx(s.id, 'lead'), tx(s.id, 'note'), ...sectionCues(s).map((c) => c.text), ...(tx(s.id, 'points') || []).map((p) => (p.h || '') + (p.t || ''))].filter(Boolean).join('').length; }, 0); const cjk = ['zh-Hant', 'zh-Hans', 'ja', 'ko'].includes(PF.i18n.lang); return Math.max(1, Math.round(chars / (cjk ? 450 : 1100))); };
 
     function open(n, secId) {
-      my++; listening = false; PF.narr.stop(); clearSpeaking();
+      my++; listening = false; PF.narr.stop(); clearSpeaking(); cleanup.splice(0).forEach((fn) => fn());
       gi = n; const g = groups[gi], banner = g.id ? all[g.slides[0]] : null, secs = g.slides.filter((i) => all[i].layout !== 'chapter');
-      const widgets = secs.filter((i) => all[i].layout === 'widget').length;
+      const widgets = secs.filter((i) => all[i].widget || all[i].lab).length;
+      root.style.setProperty('--ch', g.id ? colorOf(g.n) : 'var(--accent)');
       body.replaceChildren(...[
         h('nav', { class: 'crumbs', 'aria-label': 'breadcrumb' }, h('a', { href: '#/' + PF.i18n.lang + '/home' }, PF.t('common.home')), h('i', null, '›'), h('span', null, groupTitle(g))),
         h('header', { class: 'ch-head' },
+          banner ? h('span', { class: 'ch-big', 'aria-hidden': 'true' }, banner.no != null ? String(banner.no) : String(g.n).padStart(2, '0')) : null,
           banner ? h('p', { class: 'ch-no' }, tx(banner.id, 'kicker') || '') : null,
           h('h1', null, groupTitle(g)),
           banner && tx(banner.id, 'lead') ? h('p', { class: 'lead', html: md(tx(banner.id, 'lead')) }) : null,
@@ -320,14 +342,14 @@
     const onNarr = () => { if (dead) return; hear.style.display = PF.narr.blocked && PF.narr.voice ? '' : 'none'; syncAudio(); syncBar(); };
     PF.narr.onchange(onNarr);
     open(gi, startId && all.find((s) => s.id === startId && s.layout !== 'chapter') ? startId : null);
-    return { el: root, destroy() { dead = true; my++; PF.narr.stop(); if (io) io.disconnect(); clearTimeout(autoTimer); }, current: () => curId, go: (n) => open(n), group: () => gi, state: () => ({ gi, auto, listening }), listenChapter };
+    return { el: root, destroy() { dead = true; my++; PF.narr.stop(); cleanup.splice(0).forEach((fn) => fn()); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onKey); if (io) io.disconnect(); clearTimeout(autoTimer); }, current: () => curId, go: (n) => open(n), group: () => gi, state: () => ({ gi, auto, listening }), listenChapter };
   }
 
   /** Build one section without starting the reader (used by the ?qa self-test). */
   function render(id) {
     const s = byId(id); const noop = () => {};
-    const ctx = { stopVoice: noop, listen: noop, speakCue: noop, explain: noop, syncAudio: noop, refreshSection: noop, rebuildSection: noop, reopen: noop, exportCues: noop, addNote: noop, editNote: noop };
-    const el = buildSection(s, ctx, 1); el.classList.add('in'); return el;
+    const ctx = { qa: true, cleanup: [], stopVoice: noop, listen: noop, speakCue: noop, explain: noop, syncAudio: noop, refreshSection: noop, rebuildSection: noop, reopen: noop, hideBubble: noop, stepSay: noop };
+    const el = buildSection(s, ctx, 1); el.classList.add('in'); ctx.cleanup.forEach((fn) => fn()); return el;
   }
-  PF.deck = { mount, render, byId, focusMap, chapters, chapterOf, groupTitle, sectionCues, hiddenCues, cuesFor, searchIndex };
+  PF.deck = { mount, render, byId, focusMap, chapters, chapterOf, groupTitle, sectionCues, hiddenCues, cuesFor, searchIndex, layoutOf };
 })();

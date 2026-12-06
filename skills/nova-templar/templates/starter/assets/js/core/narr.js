@@ -4,12 +4,12 @@
  * "lab-firstItem-open" (lab step). Its words live in the locale files. Its voice is OPTIONAL and comes from two places:
  *   - the site folder:  assets/audio/<lang>/<cueId>.mp3|m4a|ogg|wav, listed in assets/js/content/audio.js (PF.AUDIO,
  *     written by deck-build / export-narration, because a page opened from disk cannot list a folder);
- *   - clips the reader imported in Settings, kept in this browser (IndexedDB).
+ *   - clips kept in this browser (IndexedDB) through PF.audio.put: a host page or an earlier version of the site may have added some.
  * Everything that plays sound (listen buttons, "listen to this chapter", the voice and subtitle switches) appears only
  * when the current language has at least one clip. With no clips the site is simply a well-written guide.
  *
  * Subtitles are shown while a clip plays and are rendered from the locale text (a .vtt cannot be fetched from file://).
- * The .vtt/.srt/.csv files written by export-narration.mjs, or exported from Settings, are for whoever records the voice.
+ * The .vtt/.srt/.csv files written by export-narration.mjs, or downloaded in admin.html, are for whoever records the voice.
  *
  * PF.audio.has(id[, lang])  PF.audio.any([lang])  PF.audio.put/del/list/ready   (clip registry)
  * PF.narr.speak(id, text, {sub}) -> Promise<'audio'|'none'|'blocked'|'stopped'>   resolves when the cue is over

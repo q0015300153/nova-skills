@@ -1,5 +1,5 @@
-/* Import / export for subtitles, voice clips and reader-added narration. Everything runs in the browser (Blob downloads and
- * file inputs work from file://). Nothing is uploaded anywhere.
+/* Subtitle files, zip / unzip and the reader's own narration layer. Everything runs in the browser (Blob downloads and
+ * file inputs work from file://). Nothing is uploaded anywhere. Voice files are added by the author in admin.html.
  *
  *   PF.io.cues(lang)                       every cue of the site in reading order: { id, group, title, text, kind, own }
  *   PF.io.text(lang, id, fallback)         cue text with the reader's own edits applied (io.setText/unsetText/hide/unhide: this browser only)
@@ -93,8 +93,8 @@
   io.parseSubtitles = function (src, order) {
     src = String(src).replace(/^﻿/, '').replace(/\r/g, '');
     const out = [];
-    if (/^\s*cueId\s*,/i.test(src)) {
-      src.split('\n').slice(1).join('\n').replace(/(?:^|\n)("(?:[^"]|"")*"|[^,\n]*),("(?:[^"]|"")*"|[^,\n]*)/g, (m, a, b) => { const un = (s) => s.replace(/^"|"$/g, '').replace(/""/g, '"'); if (un(a)) out.push({ id: un(a).trim(), text: un(b).trim() }); return ''; });
+    if (!src.includes('-->')) {                     // CSV: a header row (cueId / id) is optional
+      src.replace(/^\s*"?(cue)?id"?\s*,[^\n]*\n?/i, '').replace(/(?:^|\n)("(?:[^"]|"")*"|[^,\n]*),("(?:[^"]|"")*"|[^,\n]*)/g, (m, a, b) => { const un = (s) => s.replace(/^"|"$/g, '').replace(/""/g, '"'); if (un(a)) out.push({ id: un(a).trim(), text: un(b).trim() }); return ''; });
       return out;
     }
     src.split(/\n{2,}/).forEach((blk) => {
@@ -141,34 +141,4 @@
     return out;
   };
 
-  // ------------------------------------------------------------ voice import: loose files, a folder, or a zip
-  const AUD = /\.(mp3|m4a|ogg|wav|webm|aac)$/i;
-  const MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav', webm: 'audio/webm', aac: 'audio/aac' };
-  /** files: FileList. Returns { added, unknown, skipped } so the UI can say what happened. */
-  io.importVoice = async function (files) {
-    const langs = PF.LANGS.map((l) => l.code), res = { added: 0, unknown: [], skipped: [] };
-    const known = {}; langs.forEach((l) => { known[l] = new Set(io.cues(l).map((c) => c.id)); });
-    const items = [];
-    for (const f of [...files]) {
-      const rel = f.webkitRelativePath || f.name;
-      if (/\.zip$/i.test(f.name)) { (await io.unzip(await f.arrayBuffer())).forEach((z) => items.push({ path: z.name, blob: new Blob([z.data], { type: MIME[(z.name.split('.').pop() || '').toLowerCase()] || 'audio/mpeg' }) })); }
-      else items.push({ path: rel, blob: f });
-    }
-    for (const it of items) {
-      const parts = it.path.split(/[\\/]/), file = parts.pop();
-      if (!AUD.test(file)) { res.skipped.push(file); continue; }
-      const id = file.replace(AUD, ''), ext = (file.match(AUD)[1] || 'mp3').toLowerCase();
-      const lang = parts.slice().reverse().find((p) => langs.includes(p)) || PF.i18n.lang;
-      if (!known[lang].has(id)) { res.unknown.push(lang + '/' + id); continue; }
-      await PF.audio.put(id, lang, it.blob.type ? it.blob : new Blob([it.blob], { type: MIME[ext] || 'audio/mpeg' }), id + '.' + ext);
-      res.added++;
-    }
-    return res;
-  };
-  /** ids: cue ids. Zips the clips this browser holds (imported ones) as assets/audio/<lang>/<cueId>.<ext>. */
-  io.exportVoice = async function (ids, lang) {
-    lang = lang || PF.i18n.lang; const files = [];
-    for (const id of ids) { const b = await PF.audio.blob(id, lang); if (b) files.push({ name: 'assets/audio/' + lang + '/' + id + '.' + b.ext, data: new Uint8Array(await b.blob.arrayBuffer()) }); }
-    return files.length ? { blob: io.zip(files), count: files.length } : null;
-  };
 })();

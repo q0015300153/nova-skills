@@ -4,7 +4,7 @@
  * click around freely instead of following one rigid path. Plain script; works from file://.
  *
  * Contract (see references/simulation-and-labs.md in the skill):
- *   lab  = { id, minutes, start?(ws), complete?(ws), steps: [step...] }
+ *   lab  = { id, minutes, app?, start?(ws), complete?(ws), steps: [step...] }      app: which simulated application (S.apps) when a site has several
  *   step = { id, done(ws) -> bool, target(ws) -> ['data-t keys'], auto(ws) }      // an action step
  *        | { id, ask: (ws) => [{ label, ok }] }                                   // a quick question
  *   Texts: sim.labs.<labId>.title and sim.labs.<labId>.steps.<stepId>.{title, desc, ok}
@@ -18,6 +18,7 @@
   S.T = T;
   S.screens = {};   // name -> (api, ws) => Element        (one per screen of the simulated app)
   S.modals = {};    // name -> (api, ws) => Element        (dialogs)
+  S.apps = {};      // name -> { fresh: () => workspace }   (only when one site imitates several applications; a lab names its app)
   S.LABS = [];
   S.current = null;
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -29,10 +30,10 @@
 
   /** Workspace at the start of a lab: the results of all earlier labs are pre-built. */
   S.prepare = function (lab) {
-    const ws = S.freshWorkspace();
+    const own = lab.app && S.apps[lab.app], ws = own ? own.fresh() : S.freshWorkspace();
     for (const l of S.LABS) {
       if (l.id === lab.id) break;
-      if (l.complete) l.complete(ws);
+      if (l.complete && (l.app || null) === (lab.app || null)) l.complete(ws);
     }
     if (lab.start) lab.start(ws);
     return ws;
@@ -74,6 +75,8 @@
     const cursor = h('div', { class: 'fx-cursor', 'aria-hidden': 'true' });
     cursor.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 2.5l13.5 12.2-6.1.6 3.6 7.1-2.6 1.3-3.6-7.2-4.8 4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
     const root = h('div', { class: 'sim' }, win, guide);
+    // Several practice screens can be on one page: the one being used is the current one.
+    ['pointerdown', 'focusin'].forEach((ev) => win.addEventListener(ev, () => { S.current = ctx; }, true));
     const timers = [];
     const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
 
@@ -112,7 +115,7 @@
       const scr = S.screens[ws.ui.screen];
       const body = scr ? scr(api, ws) : h('div', { class: 'fx-empty' }, '⟦screen:' + ws.ui.screen + '⟧');
       const mod = ws.ui.modal && S.modals[ws.ui.modal];
-      win.replaceChildren(body, mod ? h('div', { class: 'fx-modal-bg' }, h('div', { class: 'fx-modal' }, mod(api, ws))) : null, toasts, coach, cursor);
+      win.replaceChildren(...[body, mod ? h('div', { class: 'fx-modal-bg' }, h('div', { class: 'fx-modal' }, mod(api, ws))) : null, toasts, coach, cursor].filter(Boolean));   // replaceChildren would print a null as the word "null"
       check(true);
     }
 
@@ -158,11 +161,30 @@
       if (!el || !show || ctx.busy || !win.isConnected) { coach.classList.remove('on'); return el; }
       const step = lab.steps[ctx.idx];
       coach.replaceChildren(h('b', null, String(ctx.idx + 1)), h('span', null, plain(stepText(lab, step, 'title'))));
-      const W = win.getBoundingClientRect(); const R = el.getBoundingClientRect();
-      const bw = coach.offsetWidth || 160;
-      coach.style.left = Math.max(8, Math.min(W.width - bw - 8, R.left - W.left + R.width / 2 - bw / 2)) + 'px';
-      coach.style.top = Math.min(W.height - 40, R.bottom - W.top + 10) + 'px';
+      // A tick box is read with its words: the bubble goes beside the pair, not over the words.
+      const own = (/^(checkbox|radio)$/.test(el.type || '') && el.closest('label')) || el;
+      const range = document.createRange(); if (own !== el) range.selectNodeContents(own);   // the box and its words, not the whole row
+      const W = win.getBoundingClientRect(); const R = (own !== el ? range : el).getBoundingClientRect();
       coach.classList.add('on');
+      const bw = coach.offsetWidth || 160; const bh = coach.offsetHeight || 32;
+      const fit = (x, y) => ({ x: Math.max(8, Math.min(W.width - bw - 8, x)), y: Math.max(8, Math.min(W.height - bh - 8, y)) });
+      const cx = R.left - W.left + R.width / 2 - bw / 2; const top = R.top - W.top; const mid = top + R.height / 2 - bh / 2;
+      // Around the control: under and over it (centred, or at either end), beside it, one and two rows away, or on the empty end of a wide field.
+      // The place that hides the least of what the screen says wins; among equals, the nearest (so: under the control when nothing is there).
+      const L = R.left - W.left; const xs = [cx, L, L + R.width - bw]; const places = [];
+      [top + R.height + 10, top - bh - 10, top + R.height + 16 + bh, top - 2 * bh - 16].forEach((y) => xs.forEach((x) => places.push(fit(x, y))));
+      [0, 1, -1, 2, -2].forEach((k) => [L + R.width + 10, L - bw - 10].forEach((x) => places.push(fit(x, mid + k * (bh + 6)))));
+      if (R.width > bw * 3) places.push(Object.assign(fit(L + R.width - bw - 6, mid), { own: 0.2 }));
+      const area = el.closest('.fx-modal') || win; const seen = [];
+      area.querySelectorAll('input, select, textarea, button, [data-t]').forEach((e) => { if (!own.contains(e) && !e.contains(own)) seen.push(e.getBoundingClientRect()); });
+      const walk = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.trim() && !own.contains(n) && !coach.contains(n)) { range.selectNodeContents(n); seen.push(...range.getClientRects()); }
+      const over = (p, r) => Math.max(0, Math.min(p.x + bw, r.right - W.left) - Math.max(p.x, r.left - W.left)) * Math.max(0, Math.min(p.y + bh, r.bottom - W.top) - Math.max(p.y, r.top - W.top));
+      const hides = (p) => seen.reduce((sum, r) => sum + over(p, r), over(p, R) * (p.own || 1));
+      const far = (p) => Math.hypot(p.x + bw / 2 - (L + R.width / 2), p.y + bh / 2 - (top + R.height / 2)) / 2;
+      const at = places.map((p) => [hides(p) + far(p), p]).reduce((a, b) => (b[0] < a[0] ? b : a))[1];
+      coach.style.left = at.x + 'px';
+      coach.style.top = at.y + 'px';
       return el;
     }
 
@@ -202,6 +224,9 @@
 
     // ---- Guide column ----
     function renderGuide() {
+      // A step animates when it becomes current; a re-render during that animation continues it instead of cutting it short.
+      if (ctx.shownIdx !== ctx.idx) { ctx.shownIdx = ctx.idx; ctx.enterAt = Date.now(); }
+      const age = Date.now() - ctx.enterAt, enter = age < 400;
       const items = lab.steps.map((step, i) => {
         const cur = i === ctx.idx && !ctx.finished;
         const done = i < ctx.idx || ctx.finished;
@@ -225,19 +250,21 @@
               h('button', { type: 'button', class: 'btn sm', onclick: showHint, disabled: ctx.busy ? true : null }, T('ui.hint')),
               step.auto ? h('button', { type: 'button', class: 'btn sm', 'data-auto': '1', onclick: doIt, disabled: ctx.busy ? true : null }, T('ui.doIt')) : null));
           }
-          kids.push(h('div', { class: 'sim-step-b' }, body));
+          kids.push(h('div', { class: ['sim-step-b', enter ? 'pg-in' : ''], style: enter && age > 0 ? { animationDelay: -age + 'ms' } : null }, body));
         }
         return h('li', { class: ['sim-step', cur ? 'cur' : '', done ? 'done' : ''] }, kids);
       });
-      guide.replaceChildren(
+      guide.replaceChildren(...[
         h('h3', null, T('labs.' + lab.id + '.title')),
         h('ol', { class: 'sim-steps' }, items),
-        ctx.finished ? h('div', { class: 'sim-finish' }, h('strong', null, T('ui.finished')), h('button', { type: 'button', class: 'btn sm', onclick: restart }, T('ui.restart'))) : null);
+        ctx.finished ? h('div', { class: 'sim-finish' }, h('strong', null, T('ui.finished')), h('button', { type: 'button', class: 'btn sm', onclick: restart }, T('ui.restart'))) : null].filter(Boolean));
     }
 
     renderWin();
     renderGuide();
     check();
+    // The window goes on the page after this returns; only then can the bubble of the first step be placed.
+    if (!opts.qa) [60, 500].forEach((ms) => later(() => { if (win.isConnected && !coach.classList.contains('on')) spot(); }, ms));
     return {
       el: root, ctx,
       destroy() { timers.forEach(clearTimeout); if (S.current === ctx) S.current = null; },

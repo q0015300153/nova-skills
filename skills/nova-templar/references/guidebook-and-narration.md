@@ -17,17 +17,19 @@ open index.html?qa                       # must report 0 findings
 node scripts/scaffold.mjs <dir> --update # later: refresh template code only; then deck-build again
 ```
 
+**Short path**: `node scripts/lesson.mjs <folder>` does all of the above from one Markdown file (`lesson.md`, plus `lesson.<lang>.md` per language): it creates the site in `<folder>/site/`, writes `deck/slides.json`, `deck/text.<lang>.json` and the practice screens, chooses each layout from what was written, runs `deck-build`, and prints what to fix with line numbers (`references/lesson-format.md`). Take it for a new guidebook written from notes or an outline, and whenever the full pipeline is more than the task or the model at hand can carry. The files it writes are the same ones as below, so a site made this way can later be taken over by hand: remove `"from": "lesson.md"` from `deck/slides.json` and the script no longer writes to it.
+
 `deck-import` reads slide order, text, tables, notes, links and media from the pptx; GIFs over 4 MB become mp4 if `ffmpeg` exists (`--ffmpeg <path>`); EMF is skipped. It is a **draft generator**: the import is never the deliverable.
 
 ## What the site looks like
 
-Same shell as every nova-templar site, in the style of a documentation portal: top bar (title with `v<version>`, search with `/`, language, theme, settings, and — only when clips exist — voice and subtitle switches), a left rail (progress, chapters, the sections of the current chapter), a home page with hero, stats and chapter cards, chapter pages, and a Settings page. **Each section is two columns: the content (media, hands-on widget, key points, "Remember" note, sources) and, beside it like a margin note, the narration block** (one paragraph per cue, always visible, with or without voice; stacked above the content on narrow screens). There is no overview / details switch: key points always show in full. **No logo and no author line unless the user supplied them.**
+Same shell as every nova-templar site, in the style of a documentation portal: top bar (title with `v<version>`, search with `/`, language, theme, settings, and — only when clips exist — voice and subtitle switches), a left rail (progress, chapters, the sections of the current chapter), a home page with hero, stats and chapter cards, chapter pages, and a Settings page. **Each section is two columns: the content (media, hands-on widget or practice screen, key points in the layout that fits them, "Remember" note, sources) and, beside it like a margin note, the narration block** (one paragraph per cue, always visible, with or without voice; above the content, in columns, when the section is narrower than about 900px or holds a table or a practice screen). There is no overview / details switch: key points always show in full. **No logo and no author line unless the user supplied them.**
 
 ## Authoring rules (what makes it a guide, not a player, and not a transcript)
 
 1. **Chapters, not slides.** A `chapter` slide opens a chapter (kicker, title, lead only — no narration of its own); the slides after it are its sections. Source material that only makes sense in a live event (presenter name, date, recording notice, feedback QR, "thank you", an opening video that says "press play") is **dropped or rewritten**, not carried over.
 2. **Every section gets 1–3 short explanations** (`cues[]`): plain, warm, specific — why it matters, what to notice, what to do. Not a reading of the slide. Keep each **≤ 260 characters**; it is both the paragraph and the subtitle.
-3. **Key points** are cards (`points[]`, heading `h` + text `t`), **always shown in full** (no overview switch). Keep `h` a short label and put the explanation in `t`.
+3. **Key points** (`points[]`, heading `h` + text `t`) are **always shown in full** (no overview switch) and **drawn by the layout that fits what they are**: a chart for amounts, a table for the same questions about several things, a stepper for steps, a diagram for structure, pins on a screenshot, cards only for independent ideas. Choose per section from `references/layouts.md` (48 layouts), name it in `"layout"`, and give it the data it reads (`v`, `c` + `cols`, `tag`, `tone`, `at`, `center`…). A page of look-alike card grids is a defect: `deck-build` reports `layout` (data does not fit: fix) and `layoutAdvice` (repeats, overuse: advice). Keep `h` a short label and put the explanation in `t`.
 4. **Try it yourself** for anything a learner can do: `quiz`, `calc`, `timeline`, `loop`, `compose`, `spot`, `sort`, `decode`, `table` widgets (`w` in `slides.json`, text in `text.<lang>.json`). Use real numbers from the source; every answer is checkable.
 5. **"Remember" note** (`note`) for the one caution or rule of thumb. **Sources** come from the pptx hyperlinks.
 6. **Structure vs. words**: `slides.json` is language-neutral; `text.<lang>.json` holds all words. Point counts and **explanation counts must be equal in every language** (`deck-build` reports mismatches; English is the reference).
@@ -37,20 +39,22 @@ Same shell as every nova-templar site, in the style of a documentation portal: t
 
 ## Voice and subtitles (what the reader sees)
 
-- **Subtitles** are the narration cues themselves, always readable in the narration block beside the content — voice or no voice. While a clip plays, the same text also shows at the bottom of the screen (subtitle switch). The block has a download button (the section's subtitles) and a **format picker (VTT / SRT / CSV)** in the chapter bar, used by every download.
-- **Readers can edit the narration** (kept in their browser only): add a line, edit any line ("Edited by you", with restore), delete any line ("Show n hidden" brings them back). These are the reader's own layer; the site's text is changed only through `admin.html`.
-- **Voice is optional per line.** A clip is `assets/audio/<lang>/<cueId>.mp3|m4a|ogg|wav`, or imported by the reader in Settings (kept in the browser, IndexedDB). Listen buttons, "Listen to this chapter", "Read aloud as I scroll", and the top-bar voice / subtitle switches appear **only for a language that has at least one clip**. With no clips the site is simply a well-written guide. `deck-build` writes `content/audio.js` (a page on disk cannot list a folder), so **run it after adding clips**.
+- **Subtitles** are the narration cues themselves, always readable in the narration block beside the content — voice or no voice. While a clip plays, the same text also shows at the bottom of the screen (subtitle switch).
+- **index.html is for learning, so it has no maintenance.** No download, export, format picker, edit, delete or add on the reader's page; the site's text is changed only through `admin.html`.
+- **Narration also appears beside what it explains** (a bubble, in addition to the margin block): click or press Enter on a key-point card and its cue opens right under that card; in a hands-on widget each use of a control opens the next cue beside that control; while a clip plays the bubble follows the card being spoken about. Esc, ✕ or a click elsewhere closes it. A section with no cue shows none.
+- **Voice is optional per line.** A clip is `assets/audio/<lang>/<cueId>.mp3|m4a|ogg|wav`, added by the author in `admin.html` or copied into the folder. Listen buttons, "Listen to this chapter", "Read aloud as I scroll", and the top-bar voice / subtitle switches appear **only for a language that has at least one clip**. With no clips the site is simply a well-written guide. `deck-build` writes `content/audio.js` (a page on disk cannot list a folder), so **run it after copying clips in by hand** (`admin.html` writes `audio.js` itself).
 - Browsers block audio before the first click; a "click to hear" button appears when that happens.
-- Cue ids: `<sectionId>-c<n>` (built), `<sectionId>-a<n>` (added by the author in `admin.html`), `<sectionId>-u<n>` (added by a reader), `lab-<labId>-<stepId>`. An id is never renumbered, because audio files are named after it.
+- Cue ids: `<sectionId>-c<n>` (built), `<sectionId>-a<n>` (added by the author in `admin.html`), `lab-<labId>-<stepId>`. An id is never renumbered, because audio files are named after it.
 
-## Settings: import / export
+## Settings: general only
 
-Everything is client-side (works on `file://`), per current language:
+Settings hold what **every reader** may set, nothing an author needs:
 
-- **Choose the lines** — every cue with a checkbox, grouped by chapter; **default = the lines that have no voice yet**; quick buttons: all / none / only without voice.
-- **Subtitles** — export the selection as VTT, SRT, CSV or a script (`md`); import VTT / SRT / CSV (matched by cue id) to replace text for that language.
-- **Voice** — import files named `<cueId>.<ext>`, a folder, or a zip; export the selected clips as a zip laid out as `assets/audio/<lang>/<cueId>.<ext>`.
-- Every section also has a download button for its own subtitles, and every paragraph one for itself.
+- **Display** — language, theme.
+- **Voice and subtitles** — the two switches; the card appears only for a language that has clips.
+- **Your data** — reset progress, plus a row for clips an earlier version left in this browser, shown only when it exists.
+
+Subtitle and voice **files** are the author's work and live in `admin.html` → Author tools. Do not put import / export, file pickers or build tools in Settings.
 
 ## The author's editor — admin.html
 
@@ -58,25 +62,25 @@ Everything is client-side (works on `file://`), per current language:
 
 | Where | What the author can do |
 |---|---|
-| Top bar | an **Editor** mark, the count of unsaved changes, and **Download update (.zip)** |
+| Top bar | an **Editor** mark, the save state (not connected · n unsaved · saving · saved in the site folder) and one button: **Save** (with author mode it is already connected; without, **Connect the site folder** first) |
 | Each section | edit buttons on the title, kicker (cover), lead, "Remember" note and each key point's heading and text (add a lead / note when missing); "restore built text" for a section that was changed |
 | Narration block | every line shows its id; edit, move up / down, delete, add a line (new ids `<section>-a<n>`; existing ids never change, because clips are named after them); each line shows its voice (play, choose a file, remove) and accepts a dropped audio file; a button downloads the section's subtitles |
-| Rail → **Author tools** | the drop zone and the report of the last upload, subtitle download for the whole language (VTT / SRT / CSV), choosers for subtitle and voice files, the save button |
-| Not here | pictures, video, hands-on widgets, layout, new sections: those need the AI (`deck/slides.json` + `deck-build`) |
+| Rail → **Author tools** | **Site folder** (connect, save, change folder, the zip fallback) · the drop zone and the report of the last upload · **Subtitles** (download the whole language or only the lines without voice, as VTT / SRT / CSV / script; choose files to upload) · **Voice** (choose files, a zip or a folder) · **Hand over to readers** |
+| Not here | pictures, video, hands-on widgets, practice screens, the choice of layout, chart numbers, new sections: those need the AI (`deck/slides.json` + `deck-build`). The pen edits every word a layout draws (heading, text, label, table cells); **Layout gallery** in the rail shows all layouts with sample data |
 
 **Drag and drop.** Anything can be dropped anywhere on the page: subtitle files (`.vtt` `.srt` `.csv`), voice files made from them with the author's own tools (`.mp3` `.m4a` `.ogg` `.wav` `.webm` `.aac`), a `.zip` of them, or whole folders. **Different languages can be dropped together**: the language comes from the name or the folder (`ja.vtt`, `s04-c1.ja.mp3`, `ja/s04-c1.mp3`, `s04-c1.zh-Hant.mp3`); a file without a language uses the language selected in the top bar. A voice file belongs to the line whose id is in its name (`s04-c1`); a file dropped on a single line belongs to that line whatever it is called. Nothing is recorded in the page. A report lists what was applied and what was not recognised.
 
-**Saving.** The page cannot write into a folder opened from disk, so **Download update (.zip)** gives the changed files: `assets/js/content/overrides.js` (`PF.OVERRIDES`: `text` per language and key, `cues` per language and section), `assets/js/content/audio.js` and `assets/audio/<lang>/<cueId>.<ext>`. Unzip it over the site folder (keep the folders, overwrite) and open `index.html`. The zip also lists old clips that can be deleted.
+**Author mode (the default way to edit): double-click `author.cmd`** (Windows: runs the built-in PowerShell, nothing to install; Mac / Linux: `node author.mjs`, Node 18+). It serves the site folder on `127.0.0.1` (writes only under `assets/js/content/` and `assets/audio/`, same-origin only) and opens `admin.html` from it. The page finds the server by itself, so **there is no folder to pick**: every change is saved into the folder the page came from, and `index.html` reads the same files. Without the server (plain `admin.html` on `file://`), fall back to the next paragraph.
 
-**Layers**, lowest to highest: built text (`deck-build`) < the author's changes (`overrides.js`) < a reader's own edits (their browser; `admin.html` does not show them). A rebuild never deletes `overrides.js` and reports it as `authorChanges` in its JSON; `export-narration` writes the dubbing files from the author's text. The author's change wins over rebuilt text, so to take new built wording, restore that section in `admin.html` and download the update.
+**Saving writes into the site folder**, so `index.html` (same folder) shows the change on its next load — never tell the author to download and unzip something when the browser can write. A page may only write to a folder its user picked (File System Access API: Chrome, Edge; it works on `file://`), so the author clicks **Connect the site folder** once and picks the folder that holds `index.html` (the editor checks it is this site: `index.html` + `site.js` with the site id). The browser keeps the choice (IndexedDB); a later visit needs one click to allow it again, or none. From then on **every change is saved by itself** about half a second later: `assets/js/content/overrides.js` (`PF.OVERRIDES`: `text` per language and key, `cues` per language and section), `assets/js/content/audio.js`, new clips as `assets/audio/<lang>/<cueId>.<ext>`; removed or replaced clips are deleted. **Fallback** (Firefox, Safari, or to send changes to someone): **Download update (.zip)** gives the same files to unpack over the site folder.
 
-## Readers add their own explanation (and the next skill run finishes it)
+**Handing over.** Delete `admin.html` and the `author.*` files and share the folder; readers open `index.html`. Nothing else has to be removed (the maintainer may also drop `deck/`, `narration/` and `.templar-backup/`, which readers never load).
 
-On any section a reader can add a paragraph (stored in the browser, written in the current language). Settings → "Your added explanations" exports `additions-<id>.json`. The maintainer drops it into `<site>/deck/inbox/`, then:
+**Layers**, lowest to highest: built text (`deck-build`) < the author's changes (`overrides.js`). A rebuild never deletes `overrides.js` and reports it as `authorChanges` in its JSON; `export-narration` writes the dubbing files from the author's text. The author's change wins over rebuilt text, so to take new built wording, restore that section in `admin.html`.
 
-1. `deck-build.mjs` folds it into `deck/additions.json` (stable id `<section>-u<n>`; the inbox file moves to `inbox/done/`) and writes `deck/translate-todo.md` + `.json` listing, per addition, the source text and the **languages still missing**. Status is `gaps`.
-2. **The agent translates** every missing language into the same `text` map in `deck/additions.json` (≤ 260 chars, same meaning), keeping the id.
-3. `deck-build.mjs` again (status `ok`: the paragraph now appears as an ordinary paragraph in all languages) → `export-narration.mjs` (subtitle and dubbing files include it) → `?qa`.
+## Contributions from readers
+
+Readers cannot add or edit anything on `index.html`. A suggestion reaches the author outside the site; the author adds it in `admin.html` (`<section>-a<n>`). `deck-build` still folds a legacy `deck/inbox/*.json` into `deck/additions.json` and lists the languages still to translate (`translate-todo.*`, status `gaps`).
 
 ## Maintenance sequence (what "run the skill again" means)
 
@@ -88,7 +92,7 @@ New clips: put them in `assets/audio/<lang>/<cueId>.<ext>`, then run step 2 (or 
 
 ## Dubbing hand-off (`export-narration.mjs`)
 
-Writes `narration/<lang>/{script.md, subtitles.vtt, subtitles.srt, cues.csv}`, `narration/dubbing-manifest.json` and `README.txt`. Give the folder to a person or another AI; they deliver one clip per cue named as in `cues.csv`; the author drops the clips onto `admin.html` and unpacks the update zip, or the maintainer copies them into `assets/audio/<lang>/` and runs `deck-build` (readers can also import clips for themselves in Settings). If clips exist, durations are measured with `ffprobe`; otherwise estimated. Re-run after any text change; a changed line needs a re-recorded clip.
+Writes `narration/<lang>/{script.md, subtitles.vtt, subtitles.srt, cues.csv}`, `narration/dubbing-manifest.json` and `README.txt`. Give the folder to a person or another AI; they deliver one clip per cue named as in `cues.csv`; the author drops the clips onto `admin.html` (saved into the folder), or the maintainer copies them into `assets/audio/<lang>/` and runs `deck-build`. If clips exist, durations are measured with `ffprobe`; otherwise estimated. Re-run after any text change; a changed line needs a re-recorded clip.
 
 ## Languages
 
@@ -96,4 +100,4 @@ Per language: `deck/text.<lang>.json` translated **from English**, same keys. Pr
 
 ## Done means
 
-`deck-build` status `ok` (no `wording`, no pending translations) for every language · `?qa` 0 findings in every language · a chapter read in a real browser per language, plus the Settings page · one test clip proved **both ways** (dropped in `assets/audio/<lang>/` + `deck-build`, and imported in Settings → listen button and subtitle appear with a real click → export → removed again) · `narration/` exported · no drafts, decision notes or process files left in the delivered folder.
+`deck-build` status `ok` (no `wording`, no pending translations) for every language · `?qa` 0 findings in every language · a chapter read in a real browser per language, plus the Settings page · one test clip proved **both ways** (copied into `assets/audio/<lang>/` + `deck-build`, and dropped on `admin.html` with the folder connected → the file is in the folder and `index.html` plays it after a reload → removed again) · Settings shows only Display, Voice and subtitles, Your data · `narration/` exported · no drafts, decision notes or process files left in the delivered folder.

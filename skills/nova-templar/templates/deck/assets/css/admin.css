@@ -6,14 +6,16 @@
 @media (max-width: 900px) { .top .ad-badge, .top .ad-save span:not(.icon) { display: none; } .top .ad-save { padding-inline: 10px; } }
 @media (max-width: 560px) { .top .ad-mode, .top .search { display: none; } }
 .ad-pen { opacity: .45; flex: none; } .ad-pen:hover, .ad-pen:focus-visible { opacity: 1; }
-.pt { position: relative; } .pt > .ad-pen { position: absolute; top: 6px; right: 6px; }
+.pt { position: relative; } .pt > .ad-pen { position: absolute; top: 6px; right: 6px; z-index: 2; }
+tr.pt .ad-pen, [data-pen] > .ad-pen { position: static; display: inline-grid; margin-left: 6px; vertical-align: middle; }
+.ad-slot { display: none; } .ad-form.for-pt { margin-top: 12px; }
 .remember b .ad-pen { margin-left: 6px; vertical-align: middle; }
 .sec.ad-mod .sec-title::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .ad-add { margin: 4px 0 10px; } .ad-revert { margin: 4px 0 10px; color: var(--muted); }
 .ad-form { margin: 6px 0 14px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface-2); }
 .ad-field { display: grid; gap: 4px; margin: 0 0 10px; } .ad-field > span { font-size: .84em; font-weight: 600; color: var(--muted); }
 .ad-field input, .ad-field textarea, .ad-form textarea, .note-form textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); font: inherit; resize: vertical; }
-.ad-hint { color: var(--muted); font-size: .86em; margin: 6px 0; } .ad-hint.ai { padding: 10px 12px; border-left: 3px solid var(--line-strong); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.ad-hint { color: var(--muted); font-size: .86em; margin: 6px 0; } .ad-hint.ok { color: var(--ok); font-weight: 600; } .ad-hint.ai { padding: 10px 12px; border-left: 3px solid var(--line-strong); background: var(--surface-2); border-radius: 0 8px 8px 0; }
 .ad-form .btn-row, .ad-tools .btn-row, .note-form .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
 .ad-say { position: relative; padding-right: 4px; }
 .ad-id { display: inline-block; margin-left: 8px; color: var(--muted); font-size: .76em; vertical-align: middle; }

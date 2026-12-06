@@ -26,7 +26,7 @@
   const labDone = (id) => !!(PF.store.data.sim[id] && PF.store.data.sim[id].done);
   const seen = () => (PF.store.data.deck && PF.store.data.deck.seen) || {};
   const sections = () => (PF.DECK || []).filter((s) => s.layout !== 'chapter');
-  const exercises = () => (PF.DECK || []).filter((s) => s.layout === 'widget' || s.layout === 'table').length;
+  const exercises = () => (PF.DECK || []).filter((s) => s.widget || s.rows || s.lab).length;
   const langLabel = (c) => (PF.LANGS.find((l) => l.code === c) || {}).label || c;
 
   // ------------------------------------------------------------------ home
@@ -110,19 +110,20 @@
         PF.settingsDisplay(),
         PF.settingsExtra ? PF.settingsExtra({ rerender: () => renderPage(true) }) : null,
         h('section', { class: 'set-card' }, h('h2', null, t('common.yourData')),
+          ...(PF.settingsData ? PF.settingsData({ rerender: () => renderPage(true) }) : []),
           h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, h('b', null, t('common.resetProgress')), h('small', null, t('common.resetHelp'))),
             h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn', onclick: () => { if (confirm(t('common.resetConfirm'))) { const keepLang = PF.i18n.lang; PF.store.reset(); PF.store.set({ lang: keepLang }); location.reload(); } } }, t('common.resetProgress'))))));
     },
   };
   function mountLab(lab, onFinish) { const m = PF.sim.mount(lab, { onFinish }); cleanups.push(m.destroy); return m.el; }
 
-  // ------------------------------------------------------------------ settings (display part; the import / export part lives in deck/settings.js)
+  // ------------------------------------------------------------------ settings: only what every reader may set (display here; voice switches and "your data" rows in deck/settings.js)
   PF.settingsDisplay = function () {
     const theme = () => document.documentElement.getAttribute('data-theme') || 'light';
     const langSeg = h('div', { class: 'seg-toggle', role: 'group' }, PF.LANGS.map((l) => h('button', { type: 'button', class: l.code === PF.i18n.lang ? 'active' : '', onclick: () => { location.hash = hashFor(route, l.code); } }, l.label)));
     const themeSeg = h('div', { class: 'seg-toggle', role: 'group' }, ['light', 'dark'].map((m) => h('button', { type: 'button', class: theme() === m ? 'active' : '', onclick: () => { setTheme(m); themeSeg.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', ['light', 'dark'][i] === m)); } }, t(m === 'light' ? 'common.themeLight' : 'common.themeDark'))));
     return h('section', { class: 'set-card' }, h('h2', null, t('common.display')),
-      h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, h('b', null, t('common.language'))), h('div', { class: 'ctl' }, langSeg)),
+      PF.LANGS.length > 1 ? h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, h('b', null, t('common.language'))), h('div', { class: 'ctl' }, langSeg)) : null,
       h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, h('b', null, t('common.theme'))), h('div', { class: 'ctl' }, themeSeg)));
   };
 
@@ -159,7 +160,7 @@
       ...(ext().top ? ext().top() : []),
       clips ? sw('voice', 'common.voiceOn', 'common.voiceOff', 'volume', 'mute') : null,
       clips ? sw('subs', 'common.subsOn', 'common.subsOff', 'cc', 'cc') : null,
-      h('label', { class: 'lang-wrap' }, icon('globe'), langSel),
+      PF.LANGS.length > 1 ? h('label', { class: 'lang-wrap' }, icon('globe'), langSel) : null,
       h('button', { type: 'button', class: 'icon-btn', title: t('common.theme'), 'aria-label': t('common.theme'), onclick: () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark') }, icon(document.documentElement.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon')),
       h('a', { class: 'icon-btn', href: hashFor({ page: 'settings' }), title: t('common.settings'), 'aria-label': t('common.settings') }, icon('gear'))].filter(Boolean));
     window.__search = input;
@@ -205,7 +206,9 @@
   function renderPage(keepScroll) {
     runCleanups();
     const keep = main.scrollTop;
-    main.replaceChildren((pageFn(route.page) || pages.home)());
+    const pg = (pageFn(route.page) || pages.home)();
+    if (!keepScroll && pg.classList) pg.classList.add('pg-in');   // entry transition; a re-render in place does not replay it
+    main.replaceChildren(pg);
     main.scrollTop = keepScroll ? keep : 0;
     refreshRail();
   }
@@ -231,15 +234,17 @@
         if (!a || typeof a !== 'object') return;
         Object.keys(a).forEach((k) => {
           const v = a[k], e = b && b[k], path = p ? p + '.' + k : k;
-          if (typeof v === 'string') { if (v === e && /[A-Za-z]{4,}/.test(v) && !keep.includes(path)) found.push(path); } else walk(v, e, path);
+          if (typeof v === 'string') { if (v === e && /[A-Za-z]{4,}/.test(v) && !keep.includes(path) && !keep.includes(lang + ':' + path)) found.push(path); } else walk(v, e, path);
         });
       };
       Object.keys(PF.locales[lang] || {}).forEach((ns) => walk(PF.locales[lang][ns], (PF.locales.en || {})[ns], ns));
       return found;
     };
-    const sameRows = PF.LANGS.map((l) => l.code).filter((c) => c !== 'en' && (!only || c === only)).map((lang) => {
+    // A site without English keeps its source text in the fallback, so the source language is the same as the fallback by design.
+    const noEn = !PF.LANGS.some((l) => l.code === 'en');
+    const sameRows = PF.LANGS.map((l) => l.code).filter((c) => c !== 'en' && !(noEn && c === PF.SITE.source) && (!only || c === only)).map((lang) => {
       const same = sameAsEnglish(lang);
-      return same.length ? { lang, id: 'locale', issues: ['identical to English (untranslated?): ' + same.length + ' string(s)'], miss: same } : null;
+      return same.length ? { lang, id: 'locale', issues: ['identical to ' + (noEn ? 'the ' + PF.SITE.source + ' text' : 'English') + ' (untranslated?): ' + same.length + ' string(s)'], miss: same } : null;
     }).filter(Boolean);
     const chapters = HAS_DECK() ? PF.deck.chapters().map((g) => (PF.DECK[g.slides.find((i) => PF.DECK[i].layout !== 'chapter') != null ? g.slides.find((i) => PF.DECK[i].layout !== 'chapter') : g.slides[0]] || {}).id).filter(Boolean) : [];
     const targets = [['home'], ['settings']].concat(PF.sim.LABS.length ? [['labs']] : [], PF.LESSONS.map((l) => ['learn', l.id]), PF.sim.LABS.map((l) => ['lab', l.id]), (ext().qa || []).map((p) => [p]), chapters.map((id) => ['deck', id]), (PF.DECK || []).map((s) => ['slide', s.id]));
@@ -272,6 +277,11 @@
       }
     }
     rows.push(...sameRows);
+    const probe = h('div', { class: 'pg-in' }); document.body.appendChild(probe);
+    const motion = PF.motion ? PF.motion.problems(PF.SITE.motion, PF.DECK) : ['assets/js/core/motion.js is not loaded'];
+    if (!/^mx-/.test(getComputedStyle(probe).animationName) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) motion.push('assets/css/motion.css is not loaded: pages and steps have no entry transition');
+    probe.remove();
+    if (motion.length) rows.push({ lang: '-', id: 'motion', issues: motion, miss: [] });
     (ext().checks || []).forEach((fn) => { let m = []; try { m = fn() || []; } catch (err) { m = ['check failed: ' + err.message]; } if (m.length) rows.push({ lang: '-', id: 'module', issues: m, miss: [] }); });
     PF.i18n.lang = origLang; host.remove();
     status.textContent = rows.length ? rows.length + ' page/language combinations with findings.' : 'No findings. Every page renders in every language, and every lab plays to the end.';
@@ -289,8 +299,8 @@
     if (['dark', 'light'].includes(params.get('theme'))) d.theme = params.get('theme');
     document.documentElement.setAttribute('data-theme', d.theme || 'light');
     const from = parseHash();
-    let lang = (from && from.lang) || params.get('lang') || d.lang || (PF.SITE.autoDetect ? PF.i18n.detect() : 'en');
-    if (!PF.LANGS.some((l) => l.code === lang)) lang = 'en';
+    let lang = (from && from.lang) || params.get('lang') || d.lang || (PF.SITE.autoDetect ? PF.i18n.detect() : PF.i18n.first());
+    if (!PF.LANGS.some((l) => l.code === lang)) lang = PF.i18n.first();
     await PF.i18n.load(lang);
     PF.i18n.lang = lang; PF.store.set({ lang });
     document.documentElement.setAttribute('lang', lang);

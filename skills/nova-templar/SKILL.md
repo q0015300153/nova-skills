@@ -10,28 +10,30 @@ description: |
 
 ## Purpose
 
-The Templar builds a **self-contained folder** opened by double-clicking `index.html`: lessons plus **practice screens that imitate the real application**, with a guide that highlights the next click, shows how, or does the step. Not tied to any product or domain; the same shell also runs as a presentation or a guidebook made from a document.
+The Templar builds a **self-contained folder** opened by double-clicking `index.html`: lessons plus **practice screens that imitate the real application**, with a guide that highlights the next click, shows how, or does the step. Any product or domain; the same shell runs a guidebook.
 
-**Standalone**: needs no other `nova-*` skill; `[NEXT]` skills are advisory only; a browser-automation or video-reading tool may be used for observation.
+**Standalone**: needs no other `nova-*` skill; `[NEXT]` skills are advisory only.
 
-Supporting files (in this skill's folder; read a reference only when its topic comes up):
+Supporting files (read a reference only when its topic comes up):
 
 | File | Use |
 |---|---|
-| `scripts/scaffold.mjs` | create a site from `templates/starter/` (never overwrites; `--deck` adds guidebook mode; `--update` refreshes template code, not content). Logo and author line **only** if given (`--logo`, `--author`) |
-| `scripts/verify.mjs` | syntax-check every script (safe default); `--cdp` runs `?qa` in an already open debug browser; `--run-browser` runs it headless — only with the user's explicit OK |
-| `scripts/deck-import.mjs` · `deck-build.mjs` · `export-narration.mjs` | guidebook mode: import a `.pptx` into draft structure and text · build site data and locales · export narration scripts and subtitles |
+| `scripts/lesson.mjs` · `references/lesson-format.md` | **short path, take it when unsure**: one `lesson.md` → the whole guidebook; the script picks layouts, builds practice screens, lists what to fix |
+| `scripts/scaffold.mjs` | create a site (never overwrites; `--deck`: guidebook; `--update`: refresh template code, not content). Logo, author **only** if given (`--logo`, `--author`) |
+| `scripts/verify.mjs` | syntax-check (default); `--cdp`: `?qa` in an open debug browser; `--run-browser`: headless, only with the user's OK |
+| `scripts/deck-import.mjs` · `deck-build.mjs` · `export-narration.mjs` | guidebook: import a `.pptx` as a draft · build data and locales · export narration and subtitles |
 | `scripts/add-module.mjs` | install a module from `modules/` |
 | `references/architecture.md` | file layout, `file://` constraints, extension points |
-| `references/simulation-and-labs.md` | modelling the real system, writing labs, step contract (`done` / `target` / `auto` / `ask`) |
+| `references/simulation-and-labs.md` | modelling the real system, screen kit, labs, steps (`done`/`target`/`auto`/`ask`) |
 | `references/content-and-translation.md` | learner text, terminology, translation workflow, confidentiality |
-| `references/guidebook-and-narration.md` | guidebook (encyclopedia, **not a slide player**) rules, narration/voice/subtitles, editor `admin.html`, dubbing hand-off, maintenance sequence |
-| `references/host-integration.md` + `host-contract.d.ts` | interface a parent system uses to embed the site (`PF.host`, postMessage); the Templar defines it only, never builds the parent |
-| `references/plan-template.md` | plan/decision record written to `docs/learning/<site>-plan.md` |
+| `references/guidebook-and-narration.md` | guidebook (**not a slide player**) rules, narration, subtitles, `admin.html`, dubbing, maintenance |
+| `references/layouts.md` | **before laying out a section**: 48 layouts, charts, tables |
+| `references/host-integration.md` + `host-contract.d.ts` | interface for an embedding parent (`PF.host`, postMessage); defined, never built |
+| `references/plan-template.md` | plan and decisions (`docs/learning/<site>-plan.md`) |
 
 ## STEP 0 — Read Before You Build (mandatory, every session)
 
-Files change outside the session, so earlier work in the conversation is not evidence. No site means a new build at Tier 0. Never ask what the repo already answers.
+Files change outside the session, so earlier work in the conversation is not evidence. No site: a new build at Tier 0. Never ask what the repo already answers.
 
 | Establish | Where to read it |
 |---|---|
@@ -56,7 +58,7 @@ A deviation from the real system is the most expensive defect: learners practise
 
 Everything a learner reads (lessons, hints, notes, quiz feedback, all languages) is **friendly, plain and useful** (`references/content-and-translation.md`).
 
-- **Never expose the team's working process** ("to be confirmed", "TBD", "placeholder", "the real screen may differ", "replace with a screenshot"). When something is unknown, tell the learner what to do ("ask the support team").
+- **Never expose the team's working process** ("TBD", "placeholder", "the real screen may differ"). When something is unknown, tell the learner what to do ("ask the support team").
 - Open a lesson with what the learner will be able to **do**, in one sentence; short paragraphs; name real buttons and tabs exactly (**New item**, the **Settings** tab).
 - Maintainer-only text lives only in a gated view the learner never sees.
 
@@ -77,11 +79,11 @@ State the tier; run `verify.mjs` after each.
 | **8 Prove** | `verify.mjs` passes; `?qa` in a visible browser reports findings 0; manual checks (*Quality gate*) | QA result in the plan's change log |
 | **9 Hand over** | Update the plan (version, change log, open items); README (*how to open / edit / share*); bump `PF.SITE.version` | zip-and-share folder; offer advanced modules |
 
-**Advanced modules** live in `modules/<name>/` (no `SKILL.md`), install with `node <skill-dir>/scripts/add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. Offer them at Tier 9 once the base is verified; **read a module's `MODULE.md` only if the user says yes**. `achievements`: offer when milestones would help (several lessons, labs or chapters) or a parent system wants badges / XP / certificates.
+**Advanced modules** (`modules/<name>/`, no `SKILL.md`) install with `add-module.mjs <module> <site-dir>` and plug in through `PF.ext`. Offer them at Tier 9 once the base is verified; **read a module's `MODULE.md` only if the user says yes**. `achievements`: offer when milestones would help or a parent system wants badges / XP / certificates.
 
 ### Intake — ask only what has no safe default
 
-Read the repo first. Ask in one batch only the blockers; state other answers as named assumptions, overridable in one line.
+Read the repo first. Ask only the blockers, in one batch; state the rest as assumptions, overridable in one line.
 
 | Decision | Default if the user does not say |
 |---|---|
@@ -92,7 +94,7 @@ Read the repo first. Ask in one batch only the blockers; state other answers as 
 | Delivery | Offline folder, double-click `index.html` |
 | Confidential content? | Confidential: fictional data, nothing sent to external services |
 | Teaching style | Lessons + labs; if the source is a document or talk, a **guidebook** (mentor-voiced chapters with things to try, never a slide player) |
-| Narration (guidebook) | Shown beside the content, doubling as subtitles; voice clips optional; readers can add / edit / hide lines; the author edits all in `admin.html` |
+| Narration (guidebook) | Beside the content as subtitles, plus a bubble at the card or control in use; voice optional; no upkeep in `index.html`; edit in `admin.html` |
 | Logo / author | None unless named |
 
 ## Technical rules (reasons in `references/architecture.md`)
@@ -103,12 +105,13 @@ Read the repo first. Ask in one batch only the blockers; state other answers as 
 - **English is the source and fallback**; a missing key renders `⟦key⟧`. Translate from English, never between two other languages.
 - **State is the truth, not clicks.** A lab step is complete when the workspace *reaches* the state (`done(ws)`), so learners may explore. Every action step also has `target(ws)` (highlight *now*) and `auto(ws)` (reach the state directly; powers "Do it for me" and `?qa`).
 - **Progress is local** (`localStorage`); no accounts, back end, telemetry.
-- **Accessibility**: `prefers-reduced-motion`; keyboard-reachable controls; `word-break: keep-all` for Korean, `line-break: strict` for Japanese; light and dark themes.
+- **Motion**: every page, guidebook section and step enters with a transition, and every action step cues its next control — all **picked by name** from presets (theme: `PF.SITE.motion`; per section: `Motion:`), never hand-made; reduced motion removes movement, never content (`references/architecture.md` → *Motion*).
+- **Accessibility**: keyboard-reachable controls; `word-break: keep-all` for Korean, `line-break: strict` for Japanese; light and dark themes.
 - **Third-party assets**: official screenshots and logos only with source credited and licence checked; local, small (WebP); never hot-linked.
 
 ## Quality gate — `?qa` is part of the product
 
-`index.html?qa` (or `?qa=<lang>`) renders **every page in every language**, reports missing keys, `⟦key⟧` markers, text overflow and missing images, and **plays every lab to the end** via `auto` (catching an absent highlight). Findings > 0 is not done.
+`index.html?qa` (or `?qa=<lang>`) renders **every page in every language**, reports missing keys, `⟦key⟧` markers, overflow, missing images and a missing entry transition, and **plays every lab to the end** via `auto` (catching an absent highlight). Findings > 0 is not done.
 
 - **Untranslated copies are findings.** `scaffold.mjs` starts each language as an English copy; `?qa` flags every string still identical. Translate each. Only a **product or brand name** and a **simulated-product label** the learner must find on the real screen may go in `PF.SITE.keepEnglish` (`assets/js/content/site.js`), never the site's own controls or titles; record each key's reason in the plan's decision table.
 - Green `?qa` proves *consistent*, not *right*: also open at 1366×768 and a wide size, complete two labs by hand following only the highlights, and compare each simulated screen with the real one again.
@@ -116,14 +119,14 @@ Read the repo first. Ask in one batch only the blockers; state other answers as 
 
 ## Safe on managed machines (company laptops with EDR / antivirus)
 
-Security tools treat hidden browsers, killed processes and repeated attempts as malware. Rules:
+Security tools treat hidden browsers, killed processes and retries as malware:
 
 - **Default is safe**: `verify.mjs` without flags only syntax-checks: nothing hidden is started.
 - **Run `?qa` visibly**: `verify.mjs --cdp` when a browser with a local debug port is already open; otherwise give the user the URL (`file:///…/index.html?qa`) to open and paste the result back.
 - **Headless is opt-in**: `verify.mjs --run-browser` only after the user said in this conversation that headless is allowed here. Run it **once** — never in a loop, in the background, or retried on timeout.
 - **Never** kill, enumerate or clean up processes (`taskkill`, `Stop-Process`, `Get-Process`, `pkill`) to "fix" a hang; stop and report it, the user closes it.
 - **Never** download or install tools, change security settings, or work around a block or alert. If a command is denied or an alert appears, stop, say so, and ask.
-- Temporary profiles and demo sites go under the OS temp folder, plainly named; leave no process running.
+- Temporary profiles and demo sites go in the OS temp folder; leave no process running.
 
 ## Plain Answer First (every reply)
 
@@ -137,9 +140,9 @@ The reader has never seen this skill's labels. **Every chat reply opens with two
 ## Response Discipline
 
 - Follow the user's language; never translate code, commands or paths.
-- Coverage is explicit (which languages, how many labs played). Name things exactly (`assets/js/sim/labs.js` lab `firstItem` step `create`), never "the lab".
+- Coverage is explicit (languages, labs played). Name things exactly (file, lab id, step id), never "the lab".
 - Anything only the user can do (grant real-system access, supply credential-free screenshots, approve a translation, share the folder) goes in `[NEEDS YOU]`.
-- Never ask the user to install anything; the scripts use only Node and an existing browser.
+- Never ask the user to install anything; the scripts need only Node and a browser.
 
 ```
 ### [SITE] · <name> v<version> · <date>

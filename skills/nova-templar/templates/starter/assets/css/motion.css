@@ -1,0 +1,43 @@
+/* Motion presets (names listed in assets/js/core/motion.js). Pick by name in PF.SITE.motion; do not write new keyframes.
+ * Entry keyframes have only a `from` state: if an animation never runs, the content is simply there.
+ * prefers-reduced-motion: base.css stops every animation; the cue's outline stays visible. */
+
+/* ---- where presets apply ---- */
+.pg-in { animation: var(--mx-page, mx-fade-up) var(--mx-dur, .24s) cubic-bezier(.2, .7, .3, 1); }
+.sim-step-b.pg-in { animation-name: var(--mx-step, mx-fade); }
+
+/* ---- entry transitions (page, step) ---- */
+@keyframes mx-fade { from { opacity: 0; } }
+@keyframes mx-fade-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes mx-fade-down { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes mx-fade-left { from { opacity: 0; transform: translateX(12px); } }
+@keyframes mx-fade-right { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes mx-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes mx-sink { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes mx-slide-up { from { opacity: .2; transform: translateY(24px); } }
+@keyframes mx-slide-left { from { opacity: .2; transform: translateX(28px); } }
+@keyframes mx-slide-right { from { opacity: .2; transform: translateX(-28px); } }
+@keyframes mx-zoom-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes mx-zoom-out { from { opacity: 0; transform: scale(1.04); } }
+@keyframes mx-pop { from { opacity: 0; transform: scale(.92); } 70% { transform: scale(1.015); } }
+@keyframes mx-blur-in { from { opacity: 0; filter: blur(6px); } }
+@keyframes mx-flip-x { from { opacity: 0; transform: perspective(900px) rotateX(-12deg); } }
+@keyframes mx-flip-y { from { opacity: 0; transform: perspective(900px) rotateY(12deg); } }
+@keyframes mx-tilt-in { from { opacity: 0; transform: rotate(-1.2deg) translateY(8px); } }
+@keyframes mx-unfold { from { opacity: 0; clip-path: inset(0 0 60% 0); } }
+@keyframes mx-wipe { from { clip-path: inset(0 100% 0 0); } }
+@keyframes mx-drop-in { from { opacity: 0; transform: translateY(-20px); } }
+
+/* ---- guidance cues (the control to press next; runs on .sim-spot) ---- */
+@keyframes cue-pulse { 50% { outline-color: color-mix(in srgb, var(--accent) 35%, transparent); } }
+@keyframes cue-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } }
+@keyframes cue-breathe { 50% { outline-offset: 6px; } }
+@keyframes cue-ripple { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+@keyframes cue-halo { 50% { box-shadow: 0 0 16px 3px color-mix(in srgb, var(--accent) 45%, transparent); } }
+@keyframes cue-beacon { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes cue-blink { 50% { outline-color: transparent; } }
+@keyframes cue-nudge { 50% { transform: translateY(-2px); } }
+@keyframes cue-shimmer { 50% { background-color: color-mix(in srgb, var(--accent) 12%, transparent); } }
+@keyframes cue-underline { 50% { box-shadow: inset 0 -3px 0 var(--accent); } }
+@keyframes cue-corner { 50% { outline-offset: -1px; outline-width: 4px; } }
+@keyframes cue-steady { to { outline-color: var(--accent); } }

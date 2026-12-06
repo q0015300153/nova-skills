@@ -43,7 +43,30 @@ S.modals.newItem = (api, ws) => h('div', null, … );               // shown ove
 - Use the primitives in `S.ui` (`btn`, `input`, `card`, …) so buttons honour `off` and inputs redraw correctly while typing (`liveRender` keeps focus and caret).
 - State changes go through the object and `api.render()`; call `api.check()` (or `api.flag`) when a milestone is reached outside a render.
 - A control the simulation does not implement: `ui.btn('Export', { off: true })` — visible, dimmed, with the "not part of this practice" toast.
-- A **teaching note** (not real UI) uses `.fx-note`. Never style a note like a product element.
+- A **teaching note** (not real UI) uses `.fx-note` (`kit.note(text)`). Never style a note like a product element.
+
+### The kit: build the screen from the same parts as the real one
+
+`PF.sim.kit` (`assets/js/sim/kit.js`, its header lists every part and option) draws the usual parts of an application, so a copy has the regions, labels and controls of the real screen instead of a generic form:
+
+| Part | Use |
+|---|---|
+| `frame(kind, o, …)` | the window: `browser` (tabs, address bar), `app` (title bar, menu), `phone`, `terminal`, `plain`; `o.skin` = `{ accent, bg, panel, text, line, radius, font }` gives it the product's look |
+| `shell({ side, top, main, aside })` | navigation on the left, a bar on top, content, an optional right pane |
+| `nav` `tabs` `bar` `menu` | navigation and toolbars |
+| `list` `table` `sheet` `tree` | mail, chats, files, tickets, records, a spreadsheet grid, folders |
+| `chat` `composer` | a conversation and its input |
+| `toggle` `check` `select` `field` | settings and forms |
+| `code` `term` | an editor pane and a terminal |
+| `banner` `badge` `avatar` `empty` `note` | status and small parts |
+
+Everything a step may point at takes `t: '<key>'`; a control the practice does not implement takes `off: true`. A dialog whose content is a kit frame is drawn wide (a settings window with its own tabs).
+
+### Several applications in one site, and practice inside a guidebook section
+
+- One site can imitate several systems: `S.apps.<name> = { fresh: () => workspace }`, a lab names its app (`app: '<name>'`), and screen names carry the app (`S.screens['mail.inbox']`). Earlier labs are pre-built only for labs of the same app.
+- A guidebook section shows a lab with `"lab": "<labId>"` in `deck/slides.json`. Its words live in `deck/text.<lang>.json` under `sim` (`sim.labs.<id>…`, plus any text of the screens); `deck-build` writes them to `assets/locales/<lang>/sim.js` together with the simulator's own buttons, already translated.
+- Several practice screens can be on one page; the one the learner touches is the current one.
 
 ## 5. The step contract
 
@@ -87,3 +110,21 @@ S.LABS.push({
 `node scripts/verify.mjs <site>` is a syntax check by default (`?qa` runs with `--cdp` in an already open debug browser, or with `--run-browser` headless after the user's OK). Open `index.html?qa` in a visible browser: it plays **every lab to the end through `auto()`** and flags: a step with no `target`, a `target` key that does not exist on screen, an `auto()` that throws, a step still not done after `auto()`, or a lab that never finishes. Fix these before anything else.
 
 Then playtest by hand: follow only the highlights, once with **Hint**, once with **Do it for me**, and once by clicking around freely (a wrong click must not break the lab).
+
+### Practice screens as data (no app file)
+
+`PF.sim.declare({ … })` (`assets/js/sim/declared.js`; its header is the reference) takes screens, dialogs and steps as data:
+
+- parts of the kit by name (`button`, `nav`, `tabs`, `toggle`, `input`, `list`, `table`, `chat` + `composer`, `terminal` + `commands`, `code`, `note`…), regions `side` / `top` / `main` / `aside`, and `shared` regions every screen has;
+- actions `goto` / `open` / `close` / `toast` / `set`, and `when` / `unless` to show a part only on a condition (`"Amount > 1000"`, `"Category = Travel"`, `"Title is empty"`, two joined with `and` / `or`);
+- `{Label}` in a text, heading, banner, toast or error shows what that control holds now, and `{Quantity * Price + 60}` is worked out;
+- `rules` on anything clickable, read in order: `{ "if": "Amount > 5000", "error": "…" }` refuses the click and shows the message at the field; a rule with `goto` / `open` / `toast` / `set` does that in place of the usual action;
+- steps `click` / `set` + `to` / `type` + `text` / `choose` + `option` / `run` / `ask` + `answers`, each naming a control by the label the learner sees. The same control may be clicked in several steps (try, be refused, fix, try again).
+
+What to highlight next and "Do it for me" are worked out from the screens (the control may be on another screen, in a dialog or behind a tab). A part that no step uses is drawn like the real one and answers "not part of this practice".
+
+When a practice does not say where a press leads, the build takes it from the steps (the screen the next step works on, the screen the next step talks about, or the screens nothing opens, in order) and prints an `ADVICE` line for each guess. A guess decides by which press it is, not by what was filled in. When you see such a line, write the real check as a rule on the button; the line gives one to copy.
+
+Use it when the practice is navigation, settings, forms with their checks and refusals, a branch on what was filled in, a chat or a command line. Write an app file (above) when a screen needs logic a rule cannot say: content worked out from data (a filtered or sorted list, a chart), state that changes over time (a timer, a job that finishes), free text the screen has to understand. Both kinds can live in one site.
+
+`scripts/lesson.mjs` writes these calls from the ```practice blocks of `lesson.md` and plays every practice from start to end (`declared.play`) before the site is built, so a step that cannot be reached or is already done is reported with its line. The format for authors is in `references/lesson-format.md`.
