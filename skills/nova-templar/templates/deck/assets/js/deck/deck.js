@@ -90,8 +90,13 @@
     const kind = f.kind || (/\.(mp4|webm|mov|m4v)$/i.test(f.file) ? 'video' : 'image');
     if (kind === 'video') {
       const v = h('video', { src: f.file, controls: f.loop ? null : true, loop: f.loop ? true : null, playsinline: true, preload: 'metadata' });
+      v.dataset.lessonVideo = f.file;
       if (f.loop) { v.muted = true; v.autoplay = true; v.addEventListener('loadeddata', () => { v.play().catch(() => {}); }); }
-      if (!f.loop) v.addEventListener('play', () => ctx.stopVoice());
+      v.addEventListener('play', () => {
+        if (f.loop) return;
+        if (!PF.player?.ownsVideo?.(v)) PF.player?.pause();
+        ctx.stopVoice();
+      });
       return h('figure', { class: 'dk-media video' }, v);
     }
     return h('figure', { class: 'dk-media' }, h('img', { src: f.file, alt: f.alt || '', loading: 'lazy' }));
@@ -104,6 +109,7 @@
     if (PF.admin) return PF.admin.paragraph(slide, c, ctx);
     const p = h('p', { class: 'say', 'data-cue': c.id });
     p.append(h('span', { class: 'say-text', html: md(c.text) }), h('span', { class: 'say-tools' }, iconBtn('volume', T('listenSection'), () => ctx.speakCue(slide.id, c), 'say-play')));
+    p.addEventListener('click', (e) => { if (!e.target.closest('a, button, input, .say-tools')) ctx.playFrom(slide, c); });
     return p;
   }
 
@@ -122,16 +128,31 @@
     const sideHead = h('div', { class: 'narr-h' }), prose = h('div', { class: 'prose' }), back = h('div', { class: 'narr-back' });
     side.append(sideHead, prose, back);
     sec.append(head, h('div', { class: 'sec-grid' }, main, side));
+    const videoIntros = new Map();
+    if (slide.media?.length && !LY.usesMedia(ly)) {
+      const captions = tx(id, 'captions') || [];
+      main.append(h('div', { class: slide.media.length > 1 ? 'dk-gallery' : 'dk-one' }, slide.media.map((media, i) => {
+        const intro = !PF.admin && media.afterCue ? h('div', { class: 'video-intro', hidden: true }) : null;
+        if (intro) videoIntros.set(media.afterCue, intro);
+        return h('div', { class: 'gal' }, intro, mediaEl(media, ctx), captions[i] ? h('figcaption', null, captions[i]) : null);
+      })));
+    }
     const fill = () => {
       const cues = sectionCues(slide);
-      prose.replaceChildren(...(cues.length ? cues.map((c) => paragraph(slide, c, ctx)) : [h('p', { class: 'narr-empty' }, T('narrationEmpty'))]));  // (never pass null to replaceChildren: it becomes the text "null")
+      const beside = cues.filter((c) => !videoIntros.has(c.id));
+      for (const [cueId, intro] of videoIntros) {
+        const cue = cues.find((c) => c.id === cueId);
+        intro.hidden = !cue;
+        intro.replaceChildren(...(cue ? [paragraph(slide, cue, ctx)] : []));
+      }
+      side.hidden = !PF.admin && !beside.length;
+      prose.replaceChildren(...(beside.length ? beside.map((c) => paragraph(slide, c, ctx)) : [h('p', { class: 'narr-empty' }, T('narrationEmpty'))]));
       sideHead.replaceChildren(h('b', null, icon('cc'), T('narration')), h('span', { class: 'sec-tools' },
         iconBtn('volume', T('listenSection'), () => ctx.listen(id), 'sec-play')));
       ctx.syncAudio(sec);
       if (PF.admin) PF.admin.afterFill(sec, slide, ctx, { sideHead, prose, back, fill });
     };
     sec._fill = fill; fill();
-    if (slide.media && slide.media.length && !LY.usesMedia(ly)) main.append(h('div', { class: slide.media.length > 1 ? 'dk-gallery' : 'dk-one' }, slide.media.map((m, i) => h('div', { class: 'gal' }, mediaEl(m, ctx), (tx(id, 'captions') || [])[i] ? h('figcaption', null, tx(id, 'captions')[i]) : null))));
     const isTable = Array.isArray(slide.rows);
     if (slide.widget || isTable) {
       const wk = isTable ? 'table' : slide.widget.kind, make = PF.deckWidgets && PF.deckWidgets[wk];
@@ -189,13 +210,14 @@
       cleanup,
       stopVoice() { my++; listening = false; PF.narr.stop(); clearSpeaking(); syncBar(); },
       listen(id) { listenFrom(id, false); },
-      speakCue(id, c) { my++; listening = false; speak(id, c, true); syncBar(); },
+      playFrom(slide, c) { if (PF.player?.playCue) PF.player.playCue(slide.id, c.id); else listenFrom(slide.id, false, c.id); },
+      speakCue(id, c) { PF.player?.pause(); my++; listening = false; speak(id, c, true); syncBar(); },
       explain(el, i) {
         if (PF.admin) return;
         const sec = el.closest('.sec'), slide = byId(sec.dataset.id), cs = sectionCues(slide).filter((c) => c.k != null);
         const k = focusMap(slide, cs.length).findIndex((m) => m.includes(i)), c = cs[k];
         if (!c) { hideBubble(); return; }
-        if (PF.narr.canPlay(c.id)) { my++; listening = false; speak(slide.id, c, true, i); } else { clearSpeaking(); showBubble(el, c, slide); el.classList.add('sel'); sec.querySelectorAll('.mk[data-i="' + i + '"]').forEach((m) => m.classList.add('sel')); }
+        if (PF.narr.canPlay(c.id)) { PF.player?.pause(); my++; listening = false; speak(slide.id, c, true, i); } else { clearSpeaking(); showBubble(el, c, slide); el.classList.add('sel'); sec.querySelectorAll('.mk[data-i="' + i + '"]').forEach((m) => m.classList.add('sel')); }
       },
       stepSay(sec, slide, el) {                                 // the next explanation each time the learner uses the widget
         if (PF.admin) return;
@@ -271,12 +293,14 @@
       if (!listening) clearSpeaking();
       return why;
     }
-    async function listenFrom(id, wholeChapter) {
+    async function listenFrom(id, wholeChapter, fromCue) {
+      PF.player?.pause();
       listening = true; const token = ++my; syncBar();
-      const g = groups[gi]; let started = !!wholeChapter;
+      const g = groups[gi]; let started = !!wholeChapter, cueOn = !fromCue;
       for (const i of g.slides) {
         const s = all[i]; if (!started && s.id !== id) continue; started = true;
         for (const c of sectionCues(s)) {
+          if (!cueOn) { if (c.id !== fromCue) continue; cueOn = true; }
           if (!PF.narr.canPlay(c.id)) continue;
           await speak(s.id, c, false, undefined, token); if (token !== my || !listening) return; await wait(reduced() ? 80 : 350);
         }
@@ -285,14 +309,25 @@
       if (token === my) { listening = false; clearSpeaking(); syncBar(); }
     }
     const chapterHasClip = () => groups[gi].slides.some((i) => sectionCues(all[i]).some((c) => PF.audio.has(c.id)));
-    function listenChapter() { if (listening) { ctx.stopVoice(); return; } listenFrom(null, true); }
+    function listenChapter() {
+      if (PF.player?.toggleChapter?.(gi)) return;
+      if (listening) ctx.stopVoice();
+      else listenFrom(null, true);
+    }
 
     function markSeen(id) { s0.last = id; if (!s0.seen[id]) { s0.seen[id] = true; env.changed && env.changed(); } save(); }
 
+    const chapterButton = h('button', { type: 'button', class: 'btn sm primary', onclick: listenChapter });
+    function syncChapterButton() {
+      const playing = PF.player?.isPlayingChapter?.(gi);
+      chapterButton.replaceChildren(icon(playing ? 'pause' : listening ? 'stop' : 'volume'),
+        playing ? PF.player.pauseLabel() : listening ? T('stopListening') : T('listenChapter'));
+    }
     function syncBar() {
       const clips = PF.narr.voice && chapterHasClip();
+      syncChapterButton();
       bar.replaceChildren(...[
-        clips ? h('button', { type: 'button', class: 'btn sm primary', onclick: listenChapter }, icon(listening ? 'stop' : 'volume'), listening ? T('stopListening') : T('listenChapter')) : null,
+        clips ? chapterButton : null,
         clips ? h('label', { class: 'rd-auto', title: T('autoReadTip') }, h('input', { type: 'checkbox', checked: auto ? true : null, onchange: (e) => { auto = e.target.checked; PF.store.set({ autoRead: auto }); } }), T('autoRead')) : null,
       ].filter(Boolean));
     }
@@ -334,15 +369,24 @@
         if (!e.isIntersecting) return;
         const id = e.target.dataset.id; e.target.classList.add('in'); curId = id; env.current && env.current(id);
         setTimeout(() => { if (!dead && !s0.seen[id]) markSeen(id); }, 1500);
-        if (auto && !listening && PF.narr.voice && chapterHasClip()) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { if (!dead && auto && !listening) listenFrom(id, false); }, 900); }
+        if (auto && !listening && PF.narr.voice && chapterHasClip()) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { const tour = PF.player?.state().state; if (!dead && auto && !listening && tour !== 'playing' && tour !== 'paused') listenFrom(id, false); }, 900); }
       }), { root: scroller(), threshold: 0.3 });
       body.querySelectorAll('.sec').forEach((s) => io.observe(s));
     }
 
     const onNarr = () => { if (dead) return; hear.style.display = PF.narr.blocked && PF.narr.voice ? '' : 'none'; syncAudio(); syncBar(); };
+    const onTour = () => {
+      if (PF.player?.state().state === 'playing') {
+        clearTimeout(autoTimer);
+        if (listening || PF.narr.current) ctx.stopVoice();
+      }
+      syncChapterButton();
+    };
     PF.narr.onchange(onNarr);
+    document.addEventListener('pf:tour-state', onTour);
+
     open(gi, startId && all.find((s) => s.id === startId && s.layout !== 'chapter') ? startId : null);
-    return { el: root, destroy() { dead = true; my++; PF.narr.stop(); cleanup.splice(0).forEach((fn) => fn()); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onKey); if (io) io.disconnect(); clearTimeout(autoTimer); }, current: () => curId, go: (n) => open(n), group: () => gi, state: () => ({ gi, auto, listening }), listenChapter };
+    return { el: root, destroy() { document.removeEventListener('pf:tour-state', onTour); dead = true; my++; PF.narr.stop(); cleanup.splice(0).forEach((fn) => fn()); document.removeEventListener('click', onDoc); document.removeEventListener('keydown', onKey); if (io) io.disconnect(); clearTimeout(autoTimer); }, current: () => curId, go: (n) => open(n), group: () => gi, state: () => ({ gi, auto, listening }), listenChapter };
   }
 
   /** Build one section without starting the reader (used by the ?qa self-test). */

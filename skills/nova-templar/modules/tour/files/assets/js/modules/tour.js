@@ -24,6 +24,13 @@
   const plain = (s) => String(s || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const videoNotices = {
+    en: ['Press Play on the video to continue.', 'This video could not be played.'],
+    'zh-Hant': ['請按影片上的播放鍵繼續。', '這部影片無法播放。'],
+    ja: ['動画の再生ボタンを押すと続けられます。', 'この動画は再生できませんでした。'],
+    ko: ['동영상의 재생 버튼을 눌러 계속하세요.', '이 동영상을 재생할 수 없습니다.'],
+    de: ['Drücken Sie am Video auf „Abspielen“, um fortzufahren.', 'Dieses Video konnte nicht abgespielt werden.'],
+  };
   const SVG = {
     play: '<path class="f" d="M8 5v14l11-7z"/>', pause: '<path class="f" d="M7 5h4v14H7zM13 5h4v14h-4z"/>', prev: '<path class="f" d="M6 6h2v12H6zM9.5 12 18 6v12z"/>', next: '<path class="f" d="M16 6h2v12h-2zM14.5 12 6 18V6z"/>',
     vol: '<path class="f" d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>', mute: '<path class="f" d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/>', down: '<path d="m6 9 6 6 6-6"/>', up: '<path d="m6 15 6-6 6 6"/>', replay: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
@@ -53,10 +60,18 @@
         it.gi = groups.indexOf(g);
         if (first && g.id) it.steps.push({ type: 'announce', id: 'tour-ch-' + g.id, text: (L('ch', { n: g.n, t: it.chTitle }) + ' ' + plain(String(PF.i18n.get('deck.' + g.id + '.lead') || '').replace(/^⟦.*⟧$/, ''))).trim() });
         first = false;
-        it.steps.push(...cues);
+        const videos = (s.media || []).map((m) => typeof m === 'string' ? { file: m } : m)
+          .filter((m) => m.kind === 'video' || (!m.kind && /\.(mp4|webm|mov|m4v)$/i.test(m.file)));
+        for (const video of videos.filter((v) => !v.afterCue)) it.steps.push({ type: 'video', file: video.file });
+        for (const cue of cues) {
+          it.steps.push(cue);
+          for (const video of videos.filter((v) => v.afterCue === cue.id)) it.steps.push({ type: 'video', file: video.file });
+        }
+        for (const video of videos.filter((v) => v.afterCue && !cues.some((c) => c.id === v.afterCue))) it.steps.push({ type: 'video', file: video.file });
+
         if (s.widget || Array.isArray(s.rows) || s.lab) it.steps.push({ type: 'interact', id: s.lab ? 'tour-try-lab' : 'tour-try-widget', lab: s.lab || null, text: s.lab ? L('yourL') : L('yourW') });
         if (!it.steps.length) it.steps.push({ type: 'blank', text: '' });
-        it.steps.forEach((st) => { st.dur = st.type === 'interact' ? st.text.length / cps() + 18 : st.type === 'blank' ? 2 : Math.max(2, st.text.length / cps()); });
+        it.steps.forEach((st) => { st.dur = st.type === 'video' ? 30 : st.type === 'interact' ? st.text.length / cps() + 18 : st.type === 'blank' ? 2 : Math.max(2, st.text.length / cps()); });
         it.dur = it.steps.reduce((a, b) => a + b.dur, 0);
         items.push(it);
       });
@@ -66,7 +81,7 @@
   }
   // ------------------------------------------------------------------ state
   let pos = { i: 0, s: 0 }, state = 'idle' /* idle | playing | paused | ended */, runTok = 0, offset = 0, prog = 0, waiting = false, selfHash = null, scrub = null;
-  let curEngine = null;
+  let curEngine = null, playbackStatus = '';
   const stepOf = (p) => (items[(p || pos).i] || { steps: [] }).steps[(p || pos).s];
 
   // ------------------------------------------------------------------ dock
@@ -105,7 +120,7 @@
   const clipUrl = (id) => { if (!id || !PF.audio) return null; const p = pack(); if (PF.audio.has(id, p)) return PF.audio.url(id, p); return PF.audio.has(id, 'en') ? PF.audio.url(id, 'en') : null; };
 
   const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  function frac() { const it = items[pos.i], st = stepOf(); if (!it || !st) return 0; let within = 0; if (st.type === 'interact') within = Math.min(0.5, 0.5 * (prog / Math.max(1, st.text.length))) * st.dur; else if (st.text) within = st.dur * Math.min(1, prog / st.text.length); return Math.min(1, (st.t0 + within) / total); }
+  function frac() { const it = items[pos.i], st = stepOf(); if (!it || !st) return 0; let within = 0; if (st.type === 'interact') within = Math.min(0.5, 0.5 * (prog / Math.max(1, st.text.length))) * st.dur; else if (st.type === 'video' && st.videoDuration) within = st.dur * Math.min(1, prog / st.videoDuration); else if (st.text) within = st.dur * Math.min(1, prog / st.text.length); return Math.min(1, (st.t0 + within) / total); }
   function syncUI() {
     const it = items[pos.i], st = stepOf(), pl = state === 'playing';
     dock.classList.toggle('waiting', waiting);
@@ -122,6 +137,11 @@
       if (cur) { const p = Math.max(0, Math.min(1, (frac() * total - items[idx].t0) / seg._w)); f.style.width = (p * 100).toFixed(2) + '%'; seg.append(thumb); thumb.style.left = (p * 100).toFixed(2) + '%'; } else f.style.width = '0';
     });
     if (scrub != null) { const seg = scrub.seg; if (seg) { seg.append(thumb); thumb.style.left = (scrub.p * 100).toFixed(2) + '%'; } }
+    const status = dock.hidden + ':' + state + ':' + it?.gi;
+    if (status !== playbackStatus) {
+      playbackStatus = status;
+      document.dispatchEvent(new Event('pf:tour-state'));
+    }
     note.textContent = state === 'playing' && engineMode === 'timer' && !silentWarned ? '' : '';
     document.documentElement.style.setProperty('--pl-h', (dock.offsetHeight + 40) + 'px');
   }
@@ -137,7 +157,23 @@
   }
   function paintTo(p) { const f = (arr) => arr.forEach((x) => x.el.classList.toggle('d', x.end <= p)); f(spans); f(capSpans); }
   function clearOutline() { targets.forEach((t) => t.classList.remove('pl-target', 'focus')); targets = []; document.querySelectorAll('.say.pl-now').forEach((e) => e.classList.remove('pl-now')); pointerEl = null; pointer.style.display = 'none'; }
-  function outline(els, label) { clearOutline(); els = els.filter(Boolean); els.forEach((e) => e.classList.add('pl-target')); targets = els; pointerEl = els.find((e) => e.getClientRects().length) || null; pointer.textContent = '👉 ' + (label || L('look')); if (pointerEl) { const sc = document.getElementById('big'); pointerEl.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); void sc; } }
+  function showTarget(el) {
+    const main = document.getElementById('main');
+    if (!main || !el) return;
+    const top = main.getBoundingClientRect().top + 16;
+    const bottom = dock.getBoundingClientRect().top - 16;
+    const r = el.getBoundingClientRect();
+    const delta = r.top < top || (r.height > bottom - top && r.bottom > bottom) ? r.top - top : Math.max(0, r.bottom - bottom);
+    if (delta) main.scrollBy({ top: delta, behavior: reduced() ? 'instant' : 'smooth' });
+  }
+  function outline(els, scroll = true) {
+    clearOutline();
+    targets = els.filter((el) => el?.getClientRects().length);
+    targets.forEach((el) => el.classList.add('pl-target'));
+    pointerEl = targets[0] || null;
+    pointer.textContent = '👉 ' + L('look');
+    if (scroll) showTarget(pointerEl);
+  }
   function placePointer() { if (pointerEl && pointerEl.isConnected && state !== 'idle') { const r = pointerEl.getBoundingClientRect(), vis = r.bottom > 60 && r.top < innerHeight - 100; if (vis) { pointer.style.display = 'block'; pointer.style.left = Math.max(8, Math.min(r.left + 8, innerWidth - 150)) + 'px'; pointer.style.top = Math.max(70, r.top - 10) + 'px'; return; } } pointer.style.display = 'none'; }
   (function loop() { placePointer(); requestAnimationFrame(loop); })();
 
@@ -169,7 +205,7 @@
       const named = pointsNamed(sec, st.text);
       if (named) return named;
       const first = it.steps.filter((x) => x.type === 'cue')[0] === st;
-      if (first) return [sec.querySelector('.keypts') || sec.querySelector('.sec-main') || sec];
+      if (first) return [sec.querySelector('.sec-head') || sec];
       if (st.k != null) { const n = PF.deck.sectionCues(it.slide).filter((c) => c.k != null).length, idx = (PF.deck.focusMap(it.slide, n)[st.k] || []); const pts = idx.map((i) => sec.querySelector('.pt[data-i="' + i + '"]')).filter((e) => e && e.getClientRects().length); if (pts.length) return pts.slice(0, 4); }
       return [sec.querySelector('.keypts') || sec.querySelector('.sec-main') || sec];
     }
@@ -188,21 +224,88 @@
 
   // ------------------------------------------------------------------ voice engines
   let audioEl = null, tickId = 0, doneFn = null, silentWarned = false;
-  function applyAudioPrefs() { if (audioEl) audioEl.volume = prefs.muted ? 0 : prefs.vol; }
+  let activeVideo = null, cancelVideo = null;
+  function applyAudioPrefs() {
+    if (audioEl) audioEl.volume = prefs.muted ? 0 : prefs.vol;
+    if (activeVideo) activeVideo.volume = prefs.muted ? 0 : prefs.vol;
+  }
+
   function stopEngine() { clearInterval(tickId); if (audioEl) { try { audioEl.pause(); } catch (e) { /* gone */ } audioEl.onended = audioEl.onerror = audioEl.onloadedmetadata = null; audioEl = null; } if (doneFn) { const f = doneFn; doneFn = null; f('abort'); } }
-  /** Play the recorded clip of a step (selected voice pack, else English); with no clip, a silent timed read-along. Resolves 'end' or 'abort'. */
+  /** Play the local recording or follow the captions at reading speed. */
   function speak(st, from) {
     return new Promise((resolve) => {
-      let settled = false; const finish = (why) => { if (settled) return; settled = true; clearInterval(tickId); doneFn = null; resolve(why); };
+      let settled = false, loadTimer;
+      const finish = (why) => { if (settled) return; settled = true; clearTimeout(loadTimer); clearInterval(tickId); doneFn = null; resolve(why); };
       doneFn = finish;
       const len = Math.max(1, st.text.length); if (from >= len) { prog = len; paintTo(len); finish('end'); return; }
       let t0 = Date.now(), base = from; const url = clipUrl(st.id);
       const timer = () => { engineMode = 'timer'; t0 = Date.now(); base = prog; clearInterval(tickId); tickId = setInterval(() => { prog = Math.min(len, base + ((Date.now() - t0) / 1000) * cps()); paintTo(prog); syncUI(); if (prog >= len - 0.5) { prog = len; finish('end'); } }, 80); };
       if (!url) { timer(); return; }
       engineMode = 'clip'; const a = audioEl = new Audio(url); applyAudioPrefs();
-      a.onended = () => { prog = len; paintTo(len); finish('end'); }; a.onerror = () => { audioEl = null; timer(); };
-      a.onloadedmetadata = () => { if (from > 0 && a.duration) a.currentTime = (from / len) * a.duration; a.play().catch(() => { audioEl = null; timer(); }); };
+      const fallback = () => { if (settled || audioEl !== a) return; clearTimeout(loadTimer); a.pause(); audioEl = null; timer(); };
+      a.onended = () => { prog = len; paintTo(len); finish('end'); }; a.onerror = fallback;
+      a.onloadedmetadata = () => { if (from > 0 && Number.isFinite(a.duration)) a.currentTime = (from / len) * a.duration; };
+      loadTimer = setTimeout(fallback, 4000);
+      a.play().then(() => clearTimeout(loadTimer), fallback);
       tickId = setInterval(() => { if (audioEl && audioEl.duration) { prog = Math.max(prog, Math.min(len, (audioEl.currentTime / audioEl.duration) * len)); paintTo(prog); syncUI(); } }, 80);
+    });
+  }
+
+  function playVideo(st, sec) {
+    const video = [...(sec?.querySelectorAll('video[data-lesson-video]') || [])].find((el) => el.dataset.lessonVideo === st.file);
+    const notices = videoNotices[lang()] || videoNotices.en;
+    engineMode = 'video';
+    cap.hidden = true;
+    outline([video?.closest('figure')]);
+    return new Promise((resolve) => {
+      const original = video && { loop: video.loop, volume: video.volume };
+      const listeners = new AbortController();
+      const listen = (event, fn) => video.addEventListener(event, fn, { signal: listeners.signal });
+      const finish = (why) => {
+        listeners.abort();
+        if (video) {
+          if (why === 'abort') prog = video.currentTime;
+          video.pause();
+          Object.assign(video, original);
+        }
+        activeVideo = cancelVideo = null;
+        cap.hidden = true;
+        waiting = false;
+        goBtn.onclick = null;
+        syncUI();
+        resolve(why);
+      };
+      const unavailable = () => {
+        waiting = true;
+        waitT.textContent = notices[1];
+        goBtn.textContent = L('cont');
+        skipBtn.style.display = 'none';
+        goBtn.onclick = () => finish('next');
+        syncUI();
+      };
+      cancelVideo = () => finish('abort');
+      if (!video || video.error) { unavailable(); return; }
+      activeVideo = video;
+      video.loop = false;
+      applyAudioPrefs();
+      const startAt = prog;
+      const seek = () => {
+        if (Number.isFinite(video.duration)) {
+          st.videoDuration = video.duration;
+          video.currentTime = Math.min(startAt, video.duration);
+        }
+      };
+      if (video.readyState) seek(); else listen('loadedmetadata', seek);
+      listen('playing', () => { cap.hidden = true; });
+      listen('timeupdate', () => { prog = video.currentTime; syncUI(); });
+      listen('ended', () => finish('next'));
+      listen('error', unavailable);
+      video.play().catch((error) => {
+        if (listeners.signal.aborted) return;
+        if (error.name !== 'NotAllowedError') { unavailable(); return; }
+        cap.textContent = notices[0];
+        cap.hidden = false;
+      });
     });
   }
 
@@ -211,13 +314,17 @@
   async function runStep(tok) {
     const it = items[pos.i], st = stepOf(); if (!it || !st) return 'end';
     const sec = await ensureSection(it, tok); if (tok !== runTok) return 'abort';
+    if (st.type === 'video') return playVideo(st, sec);
+    const sectionIntro = st === it.steps.find((step) => step.type === 'cue');
+    if (sectionIntro) sec?.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (st.type === 'interact' && stepDone(it) && !prog) { cap.hidden = false; cap.textContent = L('done'); await sleep(1200); return tok === runTok ? 'next' : 'abort'; }
     // paragraph and captions
     let p = null; spans = []; capSpans = [];
     let text = st.text;
     if (st.type === 'cue' && sec) { p = sec.querySelector('.say[data-cue="' + st.id + '"]'); const tn = p && p.querySelector('.say-text'); if (tn) { if (!tn.querySelector('.pl-w')) spans = tokenise(tn); else { let n = 0; spans = [...tn.querySelectorAll('.pl-w')].map((el) => ({ el, end: (n += el.textContent.length) })); } text = tn.textContent; st.text = text; } }
-    const showCap = st.type !== 'cue' && !!text; cap.hidden = !showCap; cap.textContent = showCap ? text : ''; if (showCap) capSpans = tokenise(cap);
-    outline(targetsFor(it, st, sec)); if (p) p.classList.add('pl-now');
+    const showCap = !!text && (st.type !== 'cue' || it.steps[pos.s + 1]?.type === 'video'); cap.hidden = !showCap; cap.textContent = showCap ? text : ''; if (showCap) capSpans = tokenise(cap);
+    const videoIntro = p?.closest('.video-intro') && it.steps[pos.s + 1]?.type === 'video';
+    outline(videoIntro && !sectionIntro ? [p] : targetsFor(it, st, sec), !sectionIntro); if (p) p.classList.add('pl-now');
     if (p && !reduced() && !(sec && sec.querySelector('.keypts') === null)) { /* narration column follows via its own scroll */ }
     paintTo(prog);
     const r = text ? await speak(st, prog) : 'end';
@@ -251,7 +358,8 @@
 
   async function run() {
     const tok = ++runTok; state = 'playing'; syncUI();
-    if (PF.narr && PF.narr.stop) PF.narr.stop();
+    PF.narr?.stop();
+    document.querySelectorAll('#main video').forEach((video) => video.pause());
     while (tok === runTok && state === 'playing') {
       const r = await runStep(tok); if (tok !== runTok) return;
       if (r === 'abort') return;
@@ -260,12 +368,20 @@
       syncUI();
     }
   }
-  function halt(keepProg) { runTok++; if (cancelWait) cancelWait(); stopEngine(); waiting = false; if (!keepProg) prog = 0; }
+  function halt(keepProg) { runTok++; cancelWait?.(); cancelVideo?.(); stopEngine(); waiting = false; if (!keepProg) prog = 0; }
   function toggle(forcePlay) {
-    if (state === 'playing' && !forcePlay) { halt(true); state = 'paused'; syncUI(); return; }
+    if (state === 'playing') { if (!forcePlay) { halt(true); state = 'paused'; syncUI(); } return; }
     if (state === 'ended') { pos = { i: 0, s: 0 }; prog = 0; }
     if (!items.length) build();
     run();
+  }
+  function toggleChapter(group) {
+    const first = items.findIndex((item) => item.gi === group);
+    if (dock.hidden || first < 0) return false;
+    const sameChapter = items[pos.i]?.gi === group;
+    if (sameChapter && (state === 'playing' || state === 'paused')) toggle();
+    else jump(first, 0, true);
+    return true;
   }
   /** Jump to a section (and optionally a step). */
   async function jump(i, s, play) {
@@ -338,7 +454,7 @@
     const m = /^#\/[^/]+\/deck\/([^/?]+)/.exec(location.hash), k = m ? items.findIndex((x) => x.sid === m[1]) : -1; if (k >= 0) pos.i = k;
     document.body.append(dock, pointer, tip); document.body.classList.add('pl-on'); syncUI();
     if ('ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--pl-h', (dock.offsetHeight + 40) + 'px')).observe(dock);
-    PF.player = { state: () => ({ state, pos: { ...pos }, items: items.length, mode: engineMode }), play: () => toggle(true), pause: () => { if (state === 'playing') toggle(); }, jump, items: () => items, named: (sid, text) => { const s = document.getElementById('sec-' + sid); return s ? pointsNamed(s, text) : undefined; } };
+    PF.player = { state: () => ({ state, pos: { ...pos }, items: items.length, mode: engineMode }), play: () => toggle(true), pause: () => { if (state === 'playing') toggle(); }, toggleChapter, isPlayingChapter: (group) => !dock.hidden && state === 'playing' && items[pos.i]?.gi === group, pauseLabel: () => L('pause'), ownsVideo: (video) => activeVideo === video, jump, items: () => items, named: (sid, text) => { const s = document.getElementById('sec-' + sid); return s ? pointsNamed(s, text) : undefined; } };
   }
   if (PF.i18n && PF.DECK) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();
