@@ -70,8 +70,8 @@ State the tier; run `verify.mjs` after each.
 |---|---|---|
 | **0 Plan** | Intake (below) → audience, goals / non-goals, language policy, real system and how observed, confidentiality, module outline, decisions with IDs | `docs/learning/<site>-plan.md` from `references/plan-template.md` |
 | **1 Scaffold** | `node <skill-dir>/scripts/scaffold.mjs <dir> --title "<Name>" --langs en,<others>` | runnable site |
-| **2 Structure** | Modules, lessons and lab links in `assets/js/content/course.js` | course map, no text |
-| **3 Observe** | Read the real system (*Source of truth*); note screens, flows, states | plan notes; screenshots only if licensed, de-identified |
+| **2 Observe** | Read the real system (*Source of truth*); note screens, flows, states. No live system: skip to the plan's source | plan notes; screenshots only if licensed, de-identified |
+| **3 Structure** | Modules, lessons and lab links in `assets/js/content/course.js`, shaped by what Tier 2 observed | course map, no text |
 | **4 Simulate** | Model the app in `assets/js/sim/apps-*.js` (state, screens, dialogs) | screens mirroring the real ones |
 | **5 Labs** | `assets/js/sim/labs*.js`: state-reaching steps with `target` and `auto` | completable, hinted, auto-playable practice |
 | **6 Text** | English first (`assets/locales/en/*.js`), then each language | no `⟦key⟧` |

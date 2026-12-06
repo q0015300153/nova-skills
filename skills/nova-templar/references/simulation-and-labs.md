@@ -6,7 +6,7 @@ A **lab** is a short guided task (3–9 minutes, 4–12 steps) performed on a **
 
 Steps are completed by **reaching a state**, not by clicking one exact path. This is what lets a learner explore and still progress, and it is what makes the automated QA possible.
 
-## 2. Model the real system first (Tier 3 → 4)
+## 2. Model the real system first (Tier 2 → 4)
 
 Before writing code, write down — in the plan — for each flow you will teach:
 
