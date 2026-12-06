@@ -17,6 +17,16 @@
 
 ## 安裝
 
+**安裝或更新——一行指令，不會問任何問題**（隨時再執行一次即可更新到最新版）：
+
+```bash
+npx skills add github:q0015300153/nova-skills -g -a claude-code -s '*' -y
+```
+
+為 Claude Code 安裝全部 Skill（`-g` 使用者層級、`-y` 免確認）。
+
+**分步操作**:
+
 ```bash
 npx skills add github:q0015300153/nova-skills
 ```

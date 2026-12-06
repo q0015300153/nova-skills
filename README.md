@@ -17,6 +17,16 @@
 
 ## Installation
 
+**Install or update — one line, no questions asked** (run it again any time to get the latest version):
+
+```bash
+npx skills add github:q0015300153/nova-skills -g -a claude-code -s '*' -y
+```
+
+Installs every skill for Claude Code, user-level (`-g`), without prompts (`-y`).
+
+**Step by step**:
+
 ```bash
 npx skills add github:q0015300153/nova-skills
 ```
