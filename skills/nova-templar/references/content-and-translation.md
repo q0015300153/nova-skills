@@ -38,7 +38,7 @@ Write the decisions in the plan's glossary table so every language follows them.
 
 English is the **source and fallback**. Draft all text in English first, get it reviewed, then translate.
 
-Per-language notes: **Traditional Chinese** — Taiwan usage (資料, 程式, 軟體), not Mainland terms; **Simplified Chinese** — Mainland usage; **Korean** — `word-break: keep-all`; **Japanese** — です・ます, `line-break: strict`; **German** — one register throughout (usually formal *Sie*), text runs ~30% longer than English so check layout; **French/Spanish/Portuguese** — pick formal or informal address once.
+Per-language notes: **Traditional Chinese** — Taiwan usage (資料, 程式, 軟體), not Mainland terms; **Korean** — `word-break: keep-all`; **Japanese** — です・ます, `line-break: strict`; **German** — one register throughout (usually formal *Sie*), text runs ~30% longer than English so check layout; **French/Spanish/Portuguese** — pick formal or informal address once.
 
 Cost is linear in languages: each extra language is a full copy of every string. State the count and the effort before agreeing to add one.
 

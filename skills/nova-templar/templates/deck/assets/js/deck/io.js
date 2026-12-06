@@ -13,7 +13,7 @@
   const { h } = PF.util;
   const io = (PF.io = {});
   const data = PF.store.data;
-  const CPS = { en: 15, de: 14, fr: 15, es: 15, 'zh-Hant': 4.8, 'zh-Hans': 4.8, ja: 6.5, ko: 6.5 };
+  const CPS = { en: 15, de: 14, fr: 15, es: 15, 'zh-Hant': 4.8, ja: 6.5, ko: 6.5 };
   const plain = (s) => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
   io.plain = plain;
   io.seconds = (text, lang) => Math.max(2.4, plain(text).length / (CPS[lang] || 14) + 0.7);

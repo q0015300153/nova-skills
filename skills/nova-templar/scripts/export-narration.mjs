@@ -25,7 +25,7 @@ const site = process.argv[2] && !process.argv[2].startsWith('--') ? resolve(proc
 if (!site || !existsSync(join(site, 'index.html'))) { console.error(JSON.stringify({ status: 'error', error: 'usage: export-narration.mjs <site-dir>' })); process.exit(1); }
 const outDir = join(site, arg('out', 'narration'));
 const ffprobe = arg('ffprobe', 'ffprobe');
-const CPS = { en: 15, de: 14, fr: 15, es: 15, 'zh-Hant': 4.8, 'zh-Hans': 4.8, ja: 6.5, ko: 6.5 }; // keep in step with assets/js/deck/io.js
+const CPS = { en: 15, de: 14, fr: 15, es: 15, 'zh-Hant': 4.8, ja: 6.5, ko: 6.5 }; // keep in step with assets/js/deck/io.js
 const plain = (s) => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
 const estimate = (text, lang) => Math.max(2.4, plain(text).length / (CPS[lang] || 14) + 0.7);
 

@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tpl = (...p) => resolve(here, '..', 'templates', ...p);
-const LABELS = { en: ['English', 'EN'], 'zh-Hant': ['繁體中文', '繁中'], 'zh-Hans': ['简体中文', '简中'], ja: ['日本語', 'JA'], ko: ['한국어', 'KO'], de: ['Deutsch', 'DE'], fr: ['Français', 'FR'], es: ['Español', 'ES'], pt: ['Português', 'PT'], it: ['Italiano', 'IT'], nl: ['Nederlands', 'NL'], vi: ['Tiếng Việt', 'VI'], th: ['ไทย', 'TH'], id: ['Bahasa Indonesia', 'ID'] };
+const LABELS = { en: ['English', 'EN'], 'zh-Hant': ['繁體中文', '繁中'], ja: ['日本語', 'JA'], ko: ['한국어', 'KO'], de: ['Deutsch', 'DE'], fr: ['Français', 'FR'], es: ['Español', 'ES'], pt: ['Português', 'PT'], it: ['Italiano', 'IT'], nl: ['Nederlands', 'NL'], vi: ['Tiếng Việt', 'VI'], th: ['ไทย', 'TH'], id: ['Bahasa Indonesia', 'ID'] };
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i > -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : dflt; };
 const fail = (m) => { console.error(JSON.stringify({ status: 'error', error: m })); process.exit(1); };
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));

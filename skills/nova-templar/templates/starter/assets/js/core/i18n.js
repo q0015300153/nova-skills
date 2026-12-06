@@ -84,7 +84,6 @@
         if (low.startsWith('zh')) {
           const trad = low.includes('hant') || /-(tw|hk|mo)$/.test(low);
           if (trad && codes.includes('zh-Hant')) return 'zh-Hant';
-          if (!trad && codes.includes('zh-Hans')) return 'zh-Hans';
           continue;
         }
         const base = low.split('-')[0];

@@ -297,7 +297,7 @@
       ].filter(Boolean));
     }
 
-    const minutes = (g) => { const chars = g.slides.reduce((a, i) => { const s = all[i]; return a + [tx(s.id, 'lead'), tx(s.id, 'note'), ...sectionCues(s).map((c) => c.text), ...(tx(s.id, 'points') || []).map((p) => (p.h || '') + (p.t || ''))].filter(Boolean).join('').length; }, 0); const cjk = ['zh-Hant', 'zh-Hans', 'ja', 'ko'].includes(PF.i18n.lang); return Math.max(1, Math.round(chars / (cjk ? 450 : 1100))); };
+    const minutes = (g) => { const chars = g.slides.reduce((a, i) => { const s = all[i]; return a + [tx(s.id, 'lead'), tx(s.id, 'note'), ...sectionCues(s).map((c) => c.text), ...(tx(s.id, 'points') || []).map((p) => (p.h || '') + (p.t || ''))].filter(Boolean).join('').length; }, 0); const cjk = ['zh-Hant', 'ja', 'ko'].includes(PF.i18n.lang); return Math.max(1, Math.round(chars / (cjk ? 450 : 1100))); };
 
     function open(n, secId) {
       my++; listening = false; PF.narr.stop(); clearSpeaking(); cleanup.splice(0).forEach((fn) => fn());

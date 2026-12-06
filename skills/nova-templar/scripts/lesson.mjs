@@ -378,7 +378,7 @@ function practice(sec, file, labs, sim, n) {
   labs.push(raw); sim.labs[raw.id] = text;
   return { id: raw.id, def, text };
 }
-const QUIZ = { en: ['Correct.', 'Not quite. Try again.'], 'zh-Hant': ['答對了。', '不太對,再試一次。'], 'zh-Hans': ['答对了。', '不太对,再试一次。'], ja: ['正解です。', '惜しい。もう一度どうぞ。'], ko: ['정답입니다.', '아쉬워요. 다시 해 보세요.'], de: ['Richtig.', 'Nicht ganz. Versuchen Sie es noch einmal.'], fr: ['Correct.', 'Pas tout à fait. Réessayez.'], es: ['Correcto.', 'No del todo. Inténtalo de nuevo.'] };
+const QUIZ = { en: ['Correct.', 'Not quite. Try again.'], 'zh-Hant': ['答對了。', '不太對,再試一次。'], ja: ['正解です。', '惜しい。もう一度どうぞ。'], ko: ['정답입니다.', '아쉬워요. 다시 해 보세요.'], de: ['Richtig.', 'Nicht ganz. Versuchen Sie es noch einmal.'], fr: ['Correct.', 'Pas tout à fait. Réessayez.'], es: ['Correcto.', 'No del todo. Inténtalo de nuevo.'] };
 
 /** Everything a language file says about one section, in the shape of deck/text.<lang>.json. `en` = the English build when this is a translation. */
 function section(sec, file, lang, st) {
@@ -424,15 +424,15 @@ const seen = (() => {
   if (cjk < 12 || cjk < n(/[A-Za-z]/g) * 0.4) { const words = body.toLowerCase().match(/[a-z']+/g) || []; return { fam: 'latin', guess: 'en', english: words.filter((w) => /^(the|and|of|to|is|are|that|with|for|you)$/.test(w)).length >= words.length * 0.06 }; }
   if (hangul > han && hangul > kana) return { fam: 'ko', guess: 'ko' };
   if (kana >= cjk * 0.08) return { fam: 'ja', guess: 'ja' };
-  const trad = n(/[這個們為說學會對時從還沒與於來國過發經點麼樣實問題應關動機體種現開進電話後請變讓選擇設檔視記錄確認網頁碼裡]/g), simp = n(/[这个们为说学会对时从还没与于来国过发经点么样实问题应关动机体种现开进电话后请变让选择设档视记录确认网页码里]/g);
-  return { fam: 'han', guess: simp > trad ? 'zh-Hans' : 'zh-Hant' };
+  const trad = n(/[這個們為說學會對時從還沒與於來國過發經點麼樣實問題應關動機體種現開進電話後請變讓選擇設檔視記錄確認網頁碼裡]/g);
+  return { fam: 'han', guess: 'zh-Hant' };
 })();
 let SRC = listed[0] || seen.guess;
 if (listed.length && fam(listed[0]) !== seen.fam) SRC = listed.find((l) => fam(l) === seen.fam) || seen.guess;
 else if (listed.length && listed[0] !== 'en' && seen.english) SRC = 'en';
 const langs = [...new Set([SRC, ...listed])], fileOf = (lang) => (lang === SRC ? 'lesson.md' : 'lesson.' + lang + '.md');
 if (SRC !== (listed[0] || 'en')) hint('lesson.md', 1, 'lesson.md is written in "' + SRC + '", so that is the first language of the site. Say so at the top of the file:  languages: ' + langs.join(', '));
-langs.filter((l) => !existsSync(skill('templates', 'deck-ui', l + '.json'))).forEach((l) => hint('lesson.md', 1, 'the buttons and menus of the site ("Next", "Hint", "Settings") have no "' + l + '" text, so they stay in English in that language. They exist for: en, zh-Hant, zh-Hans, ja, ko, de, fr, es'));
+langs.filter((l) => !existsSync(skill('templates', 'deck-ui', l + '.json'))).forEach((l) => hint('lesson.md', 1, 'the buttons and menus of the site ("Next", "Hint", "Settings") have no "' + l + '" text, so they stay in English in that language. They exist for: en, zh-Hant, ja, ko, de, fr, es'));
 if (!en.slides.some((s) => s.type === 'section')) fix('lesson.md', 1, 'no section found. A section starts with a heading line, e.g. "## What a strong password is", followed by a paragraph, "> narration" and "- bullets"');
 
 const slides = [], T = { [SRC]: { site: { title: title || '', tagline: en.meta.tagline || '' }, sim: { labs: {} } } }, labs = [], lineOf = { [SRC]: {} }, ids = new Set(), index = [];

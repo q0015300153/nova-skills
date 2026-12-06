@@ -9,7 +9,7 @@
  *          <site>/deck/text.<lang>.json  words for one language: site{title,tagline}, ui{…}, wg{…}, sim{labs{…}}, <slideId>{title,lead,note,points[],cols,axes,center,chart,cues[],w{}}
  *          the skill's templates/deck/assets/js/deck/{layouts,charts}.js   what each layout needs (so a section that does not fit its layout is reported)
  *          <site>/deck/source.json       (optional, from deck-import.mjs) supplies each slide's source links
- *          the skill's templates/deck-ui/<lang>.json   button and menu text for en, zh-Hant, zh-Hans, ja, ko, de, fr, es (a site's own "ui" wins)
+ *          the skill's templates/deck-ui/<lang>.json   button and menu text for en, zh-Hant, ja, ko, de, fr, es (a site's own "ui" wins)
  *          <site>/deck/inbox/*.json       narration readers added on pages and exported from Settings → Your data (folded in, then moved to inbox/done/)
  *          <site>/deck/additions.json     every added narration: { items: [{ id, slide, at, text: { <lang>: "..." } }] }
  * Writes   assets/js/content/deck.js          PF.DECK (structure)
